@@ -97,13 +97,15 @@ sub(
     "mode state",
 )
 
-# 2. The three buttons, always visible, ahead of the Integrations trigger.
-sub(
-    """									<div class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none">
-										{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
-											<IntegrationsMenu""",
-    """									<div class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none">
-										<!-- ai-stack: the three modes, always visible, exactly one active -->
+# 2. The four buttons, always visible, at the head of the controls row.
+#
+#    RE-DERIVED for 0.13.3. Upstream 0.13 moved IntegrationsMenu out of the controls row and into
+#    the "+" InputMenu's `integrations` slot, and gave the row a `use:fitControlLabels` action that
+#    hides every `[data-input-label]` span when the row overflows. So the buttons are now inserted
+#    as the FIRST children of that row (one tab shallower than in 0.11.3, where they sat inside a
+#    wrapper div), and each label carries `data-input-label` so a narrow composer collapses them to
+#    icons exactly as it does upstream's own controls, instead of scrolling them out of sight.
+BUTTONS = """										<!-- ai-stack: the three modes, always visible, exactly one active -->
 										{#if showWebSearchButton}
 											<Tooltip content={$i18n.t('Search the internet')} placement="top">
 												<button
@@ -198,60 +200,46 @@ sub(
 											</Tooltip>
 										{/if}
 
-										{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}
-											<IntegrationsMenu""",
-    "mode buttons",
-)
+"""
+BUTTONS = "\n".join(l[1:] if l.startswith("\t") else l for l in BUTTONS.split("\n"))
+BUTTONS = BUTTONS.replace('<span class="hidden sm:block"', '<span data-input-label class="hidden sm:block"')
+assert BUTTONS.count("data-input-label") == 4, "expected four labelled mode buttons"
+T = "\t"
+ROW = (T * 8 + "<div\n" + T * 9 + "use:fitControlLabels\n" + T * 9
+       + 'class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none"\n' + T * 8 + ">\n")
+sub(ROW, ROW + BUTTONS, "mode buttons")
 
-# 3. The dropdown keeps everything EXCEPT the three that now have their own buttons — one
-#    control per concept, or the two disagree about what is on.
-sub(
-    """												selectedModels={selectedModelIds}
-												{toggleFilters}
-												{showWebSearchButton}
-												{showImageGenerationButton}
-												{showCodeInterpreterButton}""",
-    """												selectedModels={selectedModelIds}
-												toggleFilters={(toggleFilters ?? []).filter(
-													(f) => !MODE_FILTER_IDS.includes(f.id)
-												)}
-												showWebSearchButton={false}
-												{showImageGenerationButton}
-												showCodeInterpreterButton={false}""",
-    "menu props",
-)
+# 2b. The Integrations slot of the "+" menu: shown only when something OTHER than the four modes
+#     is left in it. Upstream's gate counts web search and code interpreter, which now have their
+#     own buttons; leaving them in would render an Integrations entry that opens onto nothing.
+sub(T * 11 + "{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}\n",
+    T * 11 + "{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}\n",
+    "integrations slot gate")
 
-# 4. The Task chip would duplicate the Task button.
-sub(
-    """											{#each selectedFilterIds as filterId (filterId)}
-												{@const filter = toggleFilters.find((f) => f.id === filterId)}
-												{#if filter}""",
-    """											{#each selectedFilterIds as filterId (filterId)}
-												{@const filter = toggleFilters.find((f) => f.id === filterId)}
-												{#if filter && !((filterId === TASK_FILTER_ID && showTaskButton) || (filterId === NOTEBOOK_FILTER_ID && showNotebookButton))}""",
-    "task chip",
-)
+# 3. The dropdown keeps everything EXCEPT the modes that now have their own buttons — one
+#    control per concept, or the two disagree about what is on. (0.13.3: one tab deeper, inside
+#    the InputMenu slot.)
+sub(T * 13 + "selectedModels={selectedModelIds}\n" + T * 13 + "{toggleFilters}\n" + T * 13
+    + "{showWebSearchButton}\n" + T * 13 + "{showImageGenerationButton}\n" + T * 13 + "{showCodeInterpreterButton}\n",
+    T * 13 + "selectedModels={selectedModelIds}\n" + T * 13 + "toggleFilters={(toggleFilters ?? []).filter(\n"
+    + T * 14 + "(f) => !MODE_FILTER_IDS.includes(f.id)\n" + T * 13 + ")}\n" + T * 13 + "showWebSearchButton={false}\n"
+    + T * 13 + "{showImageGenerationButton}\n" + T * 13 + "showCodeInterpreterButton={false}\n",
+    "menu props")
+
+# 4. The Task / Notebook chips would duplicate their buttons. (0.13.3 added the
+#    showInputSelections / visibleControls gates; the exclusion is ANDed onto them.)
+sub(T * 11 + "{#if showInputSelections && filter && $visibleControls['chat.selected_filters']}\n",
+    T * 11 + "{#if showInputSelections && filter && $visibleControls['chat.selected_filters'] && !((filterId === TASK_FILTER_ID && showTaskButton) || (filterId === NOTEBOOK_FILTER_ID && showNotebookButton))}\n",
+    "task chip")
 
 # 5. ...and so would the web-search and code-interpreter chips. Guarded rather than deleted, so
-#    a model where the button is hidden still gets upstream's chip.
-#
-#    RE-DERIVED for 0.11.3. Upstream 0.10.2 gated these chips on the flag ALONE
-#    (`{#if webSearchEnabled}`); 0.11.3 gates them on the flag AND the button's own visibility
-#    (`{#if webSearchEnabled && showWebSearchButton}`), because it turned the chip from a passive
-#    indicator into an interactive toggle. The intent here is unchanged — the chip must not
-#    duplicate a mode button that is already on screen — so the re-derivation is the same
-#    expression with upstream's new positive gate NEGATED, not the old gate restored. Restoring
-#    `{#if webSearchEnabled}` would render the chip alongside our button and give one concept two
-#    controls, which is the thing this hunk exists to prevent.
-sub("""											{#if webSearchEnabled && showWebSearchButton}
-												<Tooltip content={$i18n.t('Web Search')} placement="top">""",
-    """											{#if webSearchEnabled && !showWebSearchButton}
-												<Tooltip content={$i18n.t('Web Search')} placement="top">""",
+#    a model where the button is hidden still gets upstream's chip. Same rule as the 0.11.3
+#    re-derivation: upstream's positive `&& showXButton` gate is NEGATED, everything else kept.
+sub(T * 10 + "{#if showInputSelections && webSearchEnabled && showWebSearchButton && $visibleControls['chat.selected_web_search']}\n",
+    T * 10 + "{#if showInputSelections && webSearchEnabled && !showWebSearchButton && $visibleControls['chat.selected_web_search']}\n",
     "web chip")
-sub("""											{#if codeInterpreterEnabled && showCodeInterpreterButton}
-												<Tooltip content={$i18n.t('Code Interpreter')} placement="top">""",
-    """											{#if codeInterpreterEnabled && !showCodeInterpreterButton}
-												<Tooltip content={$i18n.t('Code Interpreter')} placement="top">""",
+sub(T * 10 + "{#if showInputSelections && codeInterpreterEnabled && showCodeInterpreterButton && $visibleControls['chat.selected_code_interpreter']}\n",
+    T * 10 + "{#if showInputSelections && codeInterpreterEnabled && !showCodeInterpreterButton && $visibleControls['chat.selected_code_interpreter']}\n",
     "code chip")
 
 out = os.path.join(SC, "MessageInput.patched.svelte")

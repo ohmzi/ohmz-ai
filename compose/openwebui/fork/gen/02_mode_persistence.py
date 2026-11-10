@@ -204,16 +204,15 @@ ph = sub(ph,
 						{onWebSearchToggle}""",
     "onModeChange forward")
 ph = sub(ph,
-    """					suggestionPrompts={atSelectedModel?.info?.meta?.suggestion_prompts ??
-						models[selectedModelIdx]?.info?.meta?.suggestion_prompts ??
-						$config?.default_prompt_suggestions ??
-						[]}""",
-    """					suggestionPrompts={suggestionList.length
-						? suggestionList
-						: (atSelectedModel?.info?.meta?.suggestion_prompts ??
-							models[selectedModelIdx]?.info?.meta?.suggestion_prompts ??
-							$config?.default_prompt_suggestions ??
-							[])}""",
+    # RE-DERIVED for 0.13.3: upstream resolves the fallback chain (model -> default, now
+    # localised) into `selectedSuggestionPrompts` and passes that single name, so the pool takes
+    # precedence over it instead of restating the chain.
+    """				<Suggestions suggestionPrompts={selectedSuggestionPrompts} inputValue={prompt} {onSelect} />""",
+    """				<Suggestions
+					suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}
+					inputValue={prompt}
+					{onSelect}
+				/>""",
     "mode suggestions")
 # Guard the SHAPE, not just the presence, of the suggestion pools. Suggestions.svelte renders
 # `prompt.title[0]` / `prompt.title[1]`, and falls back to `prompt.content` plus the literal word
@@ -237,8 +236,9 @@ sg = sub(sg,
     """<div class="h-60 w-full">""",
     "suggestions height")
 sg = sub(sg,
-    """		<div role="list" class="max-h-36 overflow-auto scrollbar-none items-start {className}">""",
-    """		<div role="list" class="max-h-60 overflow-auto scrollbar-none items-start {className}">""",
+    # 0.13.3 split the opening tag over several lines; the class is now on its own.
+    '\t\t\tclass="max-h-36 overflow-auto scrollbar-none items-start {className}"',
+    '\t\t\tclass="max-h-60 overflow-auto scrollbar-none items-start {className}"',
     "suggestions max-height")
 EDITS.append(("src/lib/components/chat/Suggestions.svelte", "Suggestions.svelte", sg))
 EDITS.append(("src/lib/components/chat/Placeholder.svelte", "Placeholder.svelte", ph))
@@ -348,27 +348,24 @@ ch = sub(ch,
 	const clearDraft = async (chatId: string | null = null) => {""",
     "mode helpers")
 
-# navigateHandler: the path that actually caused the reported reset.
+# loadChat: the path that actually caused the reported reset.
 #
-# RE-DERIVED for 0.11.3. Upstream now routes the draft restore through a named
-# `restoreChatInput()` and guards `setDefaults()` behind its failure — structurally the shape
-# this hunk has always wanted, so the guard JOINS the condition instead of replacing an
-# if/else. The short-circuit is load-bearing: when a draft did restore, the draft's own mode
-# is the legitimate one and `restoreMode` must not run a second time over it.
+# RE-DERIVED for 0.13.3. The draft restore moved out of navigateHandler into loadChat, and
+# upstream no longer chooses between "restore" and "defaults": it ALWAYS calls
+# `setDefaults(preserveSelections)`, which with `true` keeps whatever is currently selected and
+# with `false` overwrites it with the model's defaults. So the hunk applies the chat's own mode
+# when no draft restored, and then asks setDefaults to preserve it. The short-circuit is still
+# load-bearing: when a draft did restore, the draft's own mode is the legitimate one and
+# restoreMode must not run over it.
 ch = sub(ch,
-    """\t\t\tif (!(await restoreChatInput(storageChatInput))) {
-\t\t\t\tawait setDefaults();
-\t\t\t}
-
-\t\t\tmessageInput?.focus({ preventScroll: true });""",
-    """\t\t\tif (!(await restoreChatInput(storageChatInput)) && !restoreMode(chatIdProp)) {
-\t\t\t\t// ai-stack: only fall back to the model's defaults when this chat has no mode of
-\t\t\t\t// its own. Otherwise sending a message would silently reset it.
-\t\t\t\tawait setDefaults();
-\t\t\t}
-
-\t\t\tmessageInput?.focus({ preventScroll: true });""",
-    "navigateHandler restore")
+    """\t\t\t\t\tif (signal.aborted) return;
+\t\t\t\t\tawait setDefaults(restored);""",
+    """\t\t\t\t\tif (signal.aborted) return;
+\t\t\t\t\t// ai-stack: only fall back to the model's defaults when this chat has no mode of
+\t\t\t\t\t// its own. Otherwise sending a message would silently reset it.
+\t\t\t\t\tconst modeRestored = !restored && restoreMode(chatIdProp);
+\t\t\t\t\tawait setDefaults(restored || modeRestored);""",
+    "loadChat restore")
 
 # onMount init: same rule when a saved chat is opened directly.
 ch = sub(ch,

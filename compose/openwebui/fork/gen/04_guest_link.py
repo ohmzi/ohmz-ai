@@ -133,10 +133,18 @@ sub(
     "{#if ($config?.metadata?.auth_logo_position ?? 'center') === 'center'}",
     "centre logo: default to centred when unset",
 )
+# RE-DERIVED for 0.13.3, which added a 'top-right' corner beside the unset-means-top-left one.
+# Same rule as before: a corner logo only when a corner was explicitly asked for. Unset now means
+# centred, so the left/right pick keys off 'top-right' instead of off the field being unset.
 sub(
-    "{#if !$config?.metadata?.auth_logo_position}",
-    "{#if $config?.metadata?.auth_logo_position === 'corner'}",
+    "{#if !$config?.metadata?.auth_logo_position || $config?.metadata?.auth_logo_position === 'top-right'}",
+    "{#if $config?.metadata?.auth_logo_position && $config?.metadata?.auth_logo_position !== 'center'}",
     "corner logo: only when explicitly asked for",
+)
+sub(
+    "class:left-0={!$config?.metadata?.auth_logo_position}",
+    "class:left-0={$config?.metadata?.auth_logo_position !== 'top-right'}",
+    "corner logo: left unless top-right",
 )
 
 out = os.path.join(SC, "auth+page.patched.svelte")

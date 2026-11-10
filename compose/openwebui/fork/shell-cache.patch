@@ -1,6 +1,6 @@
 --- a/backend/open_webui/main.py
 +++ b/backend/open_webui/main.py
-@@ -290,19 +290,58 @@
+@@ -311,19 +311,58 @@
  
  
  class SPAStaticFiles(StaticFiles):
@@ -58,6 +58,6 @@
 +            response.headers['Cache-Control'] = 'no-cache'
 +        return response
 +
- 
- class CORSStaticFiles(StaticFiles):
-     async def get_response(self, path: str, scope):
+     def file_response(
+         self, full_path: str, stat_result: os.stat_result, scope: dict, status_code: int = 200
+     ) -> Response:

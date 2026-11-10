@@ -205,7 +205,7 @@ git at the pinned revision, never by hand.
 
 ```bash
 git show $OWUI_REV:backend/open_webui/main.py > main.py    # OWUI_REV from ../Dockerfile
-md5sum main.py        # must be 191d906bd0fcad8d892ea570a49cce96 at v0.11.3
+md5sum main.py        # must be 9f52aa9db54464c0c9c06cc00aef6f0d at v0.13.3 (191d906b… at v0.11.3)
 ```
 
 Two guards watch it, and they watch different things. The `sha256sum` assertion in

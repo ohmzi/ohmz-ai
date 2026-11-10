@@ -1,8 +1,8 @@
 --- a/src/lib/components/chat/MessageInput.svelte
 +++ b/src/lib/components/chat/MessageInput.svelte
-@@ -127,6 +127,9 @@
- 	export let onUpload: Function = (e) => {};
- 	export let onChange: Function = () => {};
+@@ -154,6 +154,9 @@
+ 		if (input.isContentEditable) dispatch('typing', Boolean(input.textContent?.trim()));
+ 	};
  	export let onWebSearchToggle: Function = () => {};
 +	// ai-stack: fired only when the USER changes mode, so Chat.svelte can remember the choice
 +	// without also remembering every incidental reset.
@@ -10,7 +10,7 @@
  
  	export let createMessagePair: Function;
  	export let stopResponse: Function;
-@@ -825,6 +828,71 @@
+@@ -1002,6 +1005,71 @@
  		codeInterpreterEnabled = false;
  	}
  
@@ -79,168 +79,180 @@
 +	const MODE_BASE =
 +		'shrink-0 px-2 py-[5px] flex gap-1.5 items-center text-xs rounded-full transition-colors duration-300 focus:outline-hidden';
 +
- 	// Clear selected terminal when model doesn't support terminal
- 	$: if ($selectedTerminalId && selectedModelIds.length > 0 && terminalCapableModels.length === 0) {
- 		selectedTerminalId.set(null);
-@@ -2257,13 +2325,110 @@
- 									{/if}
+ 	const scrollToBottom = () => {
+ 		const element = document.getElementById(messagesContainerId);
+ 		element?.scrollTo({
+@@ -2654,15 +2722,17 @@
  
- 									<div class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none">
--										{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
-+										<!-- ai-stack: the three modes, always visible, exactly one active -->
-+										{#if showWebSearchButton}
-+											<Tooltip content={$i18n.t('Search the internet')} placement="top">
-+												<button
-+													type="button"
-+													aria-pressed={webSearchEnabled}
-+													aria-label={webSearchEnabled
-+														? $i18n.t('Disable Web Search')
-+														: $i18n.t('Enable Web Search')}
-+													on:click|preventDefault={() => setMode('web')}
-+													class="{MODE_BASE} {webSearchEnabled ? MODE_ON : MODE_OFF}"
-+												>
-+													<GlobeAlt className="size-4" strokeWidth="1.75" />
-+													<span class="hidden sm:block">{$i18n.t('Internet')}</span>
-+												</button>
-+											</Tooltip>
-+										{/if}
+ 										<!-- Retired menu label: keep its translation. {$i18n.t('Integrations')} -->
+ 										<svelte:fragment slot="integrations">
+-											{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
++											{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}
+ 												<IntegrationsMenu
+ 													bind:show={showInputMenu}
+ 													bind:tab={inputMenuTab}
+ 													selectedModels={selectedModelIds}
+-													{toggleFilters}
+-													{showWebSearchButton}
++													toggleFilters={(toggleFilters ?? []).filter(
++														(f) => !MODE_FILTER_IDS.includes(f.id)
++													)}
++													showWebSearchButton={false}
+ 													{showImageGenerationButton}
+-													{showCodeInterpreterButton}
++													showCodeInterpreterButton={false}
+ 													bind:selectedToolIds
+ 													bind:selectedSkillIds
+ 													bind:selectedFilterIds
+@@ -2713,6 +2783,101 @@
+ 									use:fitControlLabels
+ 									class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none"
+ 								>
++									<!-- ai-stack: the three modes, always visible, exactly one active -->
++									{#if showWebSearchButton}
++										<Tooltip content={$i18n.t('Search the internet')} placement="top">
++											<button
++												type="button"
++												aria-pressed={webSearchEnabled}
++												aria-label={webSearchEnabled
++													? $i18n.t('Disable Web Search')
++													: $i18n.t('Enable Web Search')}
++												on:click|preventDefault={() => setMode('web')}
++												class="{MODE_BASE} {webSearchEnabled ? MODE_ON : MODE_OFF}"
++											>
++												<GlobeAlt className="size-4" strokeWidth="1.75" />
++												<span data-input-label class="hidden sm:block">{$i18n.t('Internet')}</span>
++											</button>
++										</Tooltip>
++									{/if}
 +
-+										{#if showCodeInterpreterButton}
-+											<Tooltip content={$i18n.t('Code')} placement="top">
-+												<button
-+													type="button"
-+													aria-pressed={codeInterpreterEnabled}
-+													aria-label={codeInterpreterEnabled
-+														? $i18n.t('Disable Code Interpreter')
-+														: $i18n.t('Enable Code Interpreter')}
-+													on:click|preventDefault={() => setMode('code')}
-+													class="{MODE_BASE} {codeInterpreterEnabled ? MODE_ON : MODE_OFF}"
-+												>
-+													<Terminal className="size-3.5" strokeWidth="2" />
-+													<span class="hidden sm:block">{$i18n.t('Code')}</span>
-+												</button>
-+											</Tooltip>
-+										{/if}
++									{#if showCodeInterpreterButton}
++										<Tooltip content={$i18n.t('Code')} placement="top">
++											<button
++												type="button"
++												aria-pressed={codeInterpreterEnabled}
++												aria-label={codeInterpreterEnabled
++													? $i18n.t('Disable Code Interpreter')
++													: $i18n.t('Enable Code Interpreter')}
++												on:click|preventDefault={() => setMode('code')}
++												class="{MODE_BASE} {codeInterpreterEnabled ? MODE_ON : MODE_OFF}"
++											>
++												<Terminal className="size-3.5" strokeWidth="2" />
++												<span data-input-label class="hidden sm:block">{$i18n.t('Code')}</span>
++											</button>
++										</Tooltip>
++									{/if}
 +
-+										{#if showTaskButton}
-+											{@const taskFilter = (toggleFilters ?? []).find(
-+												(f) => f.id === TASK_FILTER_ID
-+											)}
-+											<Tooltip content={$i18n.t('Task via Agents')} placement="top">
-+												<button
-+													type="button"
-+													aria-pressed={taskEnabled}
-+													aria-label={taskEnabled ? $i18n.t('Disable Task') : $i18n.t('Enable Task')}
-+													on:click|preventDefault={() => setMode('task')}
-+													class="{MODE_BASE} {taskEnabled ? MODE_ON : MODE_OFF}"
-+												>
-+													{#if taskFilter?.icon}
-+														<img
-+															src={taskFilter.icon}
-+															alt={taskFilter?.name ?? 'Task'}
-+															class="size-3.5 {taskFilter.icon.includes('data:image/svg')
-+																? 'dark:invert-[80%]'
-+																: ''}"
-+														/>
-+													{:else}
-+														<Sparkles className="size-4" strokeWidth="1.75" />
-+													{/if}
-+													<span class="hidden sm:block">{taskFilter?.name ?? $i18n.t('Task')}</span>
-+												</button>
-+											</Tooltip>
-+										{/if}
++									{#if showTaskButton}
++										{@const taskFilter = (toggleFilters ?? []).find(
++											(f) => f.id === TASK_FILTER_ID
++										)}
++										<Tooltip content={$i18n.t('Task via Agents')} placement="top">
++											<button
++												type="button"
++												aria-pressed={taskEnabled}
++												aria-label={taskEnabled ? $i18n.t('Disable Task') : $i18n.t('Enable Task')}
++												on:click|preventDefault={() => setMode('task')}
++												class="{MODE_BASE} {taskEnabled ? MODE_ON : MODE_OFF}"
++											>
++												{#if taskFilter?.icon}
++													<img
++														src={taskFilter.icon}
++														alt={taskFilter?.name ?? 'Task'}
++														class="size-3.5 {taskFilter.icon.includes('data:image/svg')
++															? 'dark:invert-[80%]'
++															: ''}"
++													/>
++												{:else}
++													<Sparkles className="size-4" strokeWidth="1.75" />
++												{/if}
++												<span data-input-label class="hidden sm:block">{taskFilter?.name ?? $i18n.t('Task')}</span>
++											</button>
++										</Tooltip>
++									{/if}
 +
-+										{#if showNotebookButton}
-+											{@const notebookFilter = (toggleFilters ?? []).find(
-+												(f) => f.id === NOTEBOOK_FILTER_ID
-+											)}
-+											<Tooltip content={notebookFilter?.name ?? $i18n.t('Notebook')} placement="top">
-+												<button
-+													type="button"
-+													aria-pressed={notebookEnabled}
-+													aria-label={notebookEnabled
-+														? $i18n.t('Disable Notebook')
-+														: $i18n.t('Enable Notebook')}
-+													on:click|preventDefault={() => setMode('notebook')}
-+													class="{MODE_BASE} {notebookEnabled ? MODE_ON : MODE_OFF}"
++									{#if showNotebookButton}
++										{@const notebookFilter = (toggleFilters ?? []).find(
++											(f) => f.id === NOTEBOOK_FILTER_ID
++										)}
++										<Tooltip content={notebookFilter?.name ?? $i18n.t('Notebook')} placement="top">
++											<button
++												type="button"
++												aria-pressed={notebookEnabled}
++												aria-label={notebookEnabled
++													? $i18n.t('Disable Notebook')
++													: $i18n.t('Enable Notebook')}
++												on:click|preventDefault={() => setMode('notebook')}
++												class="{MODE_BASE} {notebookEnabled ? MODE_ON : MODE_OFF}"
++											>
++												{#if notebookFilter?.icon}
++													<img
++														src={notebookFilter.icon}
++														alt={notebookFilter?.name ?? 'Notebook'}
++														class="size-3.5 {notebookFilter.icon.includes('data:image/svg')
++															? 'dark:invert-[80%]'
++															: ''}"
++													/>
++												{:else}
++													<Sparkles className="size-4" strokeWidth="1.75" />
++												{/if}
++												<span data-input-label class="hidden sm:block"
++													>{notebookFilter?.name ?? $i18n.t('Notebook')}</span
 +												>
-+													{#if notebookFilter?.icon}
-+														<img
-+															src={notebookFilter.icon}
-+															alt={notebookFilter?.name ?? 'Notebook'}
-+															class="size-3.5 {notebookFilter.icon.includes('data:image/svg')
-+																? 'dark:invert-[80%]'
-+																: ''}"
-+														/>
-+													{:else}
-+														<Sparkles className="size-4" strokeWidth="1.75" />
-+													{/if}
-+													<span class="hidden sm:block"
-+														>{notebookFilter?.name ?? $i18n.t('Notebook')}</span
-+													>
-+												</button>
-+											</Tooltip>
-+										{/if}
++											</button>
++										</Tooltip>
++									{/if}
 +
-+										{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}
- 											<IntegrationsMenu
- 												selectedModels={selectedModelIds}
--												{toggleFilters}
--												{showWebSearchButton}
-+												toggleFilters={(toggleFilters ?? []).filter(
-+													(f) => !MODE_FILTER_IDS.includes(f.id)
-+												)}
-+												showWebSearchButton={false}
- 												{showImageGenerationButton}
--												{showCodeInterpreterButton}
-+												showCodeInterpreterButton={false}
- 												bind:selectedToolIds
- 												bind:selectedSkillIds
- 												bind:selectedFilterIds
-@@ -2370,7 +2535,7 @@
+ 									{#if selectedModelIds.length === 1 && $models.find((m) => m.id === selectedModelIds[0])?.has_user_valves && ($_user?.role === 'admin' || ($_user?.permissions?.chat?.valves ?? true))}
+ 										<div class="ml-1 flex gap-1.5 shrink-0">
+ 											<Tooltip content={$i18n.t('Valves')} placement="top">
+@@ -2782,7 +2947,7 @@
  
- 											{#each selectedFilterIds as filterId (filterId)}
- 												{@const filter = toggleFilters.find((f) => f.id === filterId)}
--												{#if filter}
-+												{#if filter && !((filterId === TASK_FILTER_ID && showTaskButton) || (filterId === NOTEBOOK_FILTER_ID && showNotebookButton))}
- 													<Tooltip content={filter?.name} placement="top">
- 														<button
- 															on:click|preventDefault={() => {
-@@ -2428,7 +2593,7 @@
- 												{/if}
- 											{/each}
- 
--											{#if webSearchEnabled && showWebSearchButton}
-+											{#if webSearchEnabled && !showWebSearchButton}
- 												<Tooltip content={$i18n.t('Web Search')} placement="top">
- 													<button
- 														on:click|preventDefault={() => (webSearchEnabled = !webSearchEnabled)}
-@@ -2464,7 +2629,7 @@
- 												</Tooltip>
+ 										{#each selectedFilterIds as filterId (filterId)}
+ 											{@const filter = toggleFilters.find((f) => f.id === filterId)}
+-											{#if showInputSelections && filter && $visibleControls['chat.selected_filters']}
++											{#if showInputSelections && filter && $visibleControls['chat.selected_filters'] && !((filterId === TASK_FILTER_ID && showTaskButton) || (filterId === NOTEBOOK_FILTER_ID && showNotebookButton))}
+ 												<Tooltip
+ 													content={resolveLocalizedFunction(
+ 														filter,
+@@ -2851,7 +3016,7 @@
  											{/if}
+ 										{/each}
  
--											{#if codeInterpreterEnabled && showCodeInterpreterButton}
-+											{#if codeInterpreterEnabled && !showCodeInterpreterButton}
- 												<Tooltip content={$i18n.t('Code Interpreter')} placement="top">
- 													<button
- 														aria-label={codeInterpreterEnabled
+-										{#if showInputSelections && webSearchEnabled && showWebSearchButton && $visibleControls['chat.selected_web_search']}
++										{#if showInputSelections && webSearchEnabled && !showWebSearchButton && $visibleControls['chat.selected_web_search']}
+ 											<Tooltip content={$i18n.t('Web Search')} placement="top">
+ 												<button
+ 													aria-label={$i18n.t('Web Search')}
+@@ -2885,7 +3050,7 @@
+ 											</Tooltip>
+ 										{/if}
+ 
+-										{#if showInputSelections && codeInterpreterEnabled && showCodeInterpreterButton && $visibleControls['chat.selected_code_interpreter']}
++										{#if showInputSelections && codeInterpreterEnabled && !showCodeInterpreterButton && $visibleControls['chat.selected_code_interpreter']}
+ 											<Tooltip content={$i18n.t('Code Interpreter')} placement="top">
+ 												<button
+ 													aria-label={codeInterpreterEnabled
 --- a/src/lib/components/chat/Suggestions.svelte
 +++ b/src/lib/components/chat/Suggestions.svelte
-@@ -84,9 +84,9 @@
+@@ -82,12 +82,12 @@
  	{/if}
  </div>
  
 -<div class="h-36 w-full">
 +<div class="h-60 w-full">
  	{#if filteredPrompts.length > 0}
--		<div role="list" class="max-h-36 overflow-auto scrollbar-none items-start {className}">
-+		<div role="list" class="max-h-60 overflow-auto scrollbar-none items-start {className}">
+ 		<div
+ 			role="list"
+ 			aria-labelledby="suggestions-heading"
+-			class="max-h-36 overflow-auto scrollbar-none items-start {className}"
++			class="max-h-60 overflow-auto scrollbar-none items-start {className}"
+ 		>
  			{#each filteredPrompts as prompt, idx (prompt.id || `${prompt.content}-${idx}`)}
- 				<!-- svelte-ignore a11y-no-interactive-element-to-noninteractive-role -->
- 				<button
+ 				<div role="listitem" class="contents">
 --- a/src/lib/components/chat/Placeholder.svelte
 +++ b/src/lib/components/chat/Placeholder.svelte
-@@ -63,6 +63,142 @@
+@@ -78,6 +78,142 @@
  	export let onSelect = (e) => {};
  	export let onChange = (e) => {};
  	export let onWebSearchToggle: Function = () => {};
@@ -383,7 +395,7 @@
  	export let messageQueue: { id: string; prompt: string; files: any[] }[] = [];
  	export let onQueueSendNow: (id: string) => void = () => {};
  	export let onQueueEdit: (id: string) => void = () => {};
-@@ -261,6 +397,7 @@
+@@ -297,6 +433,7 @@
  						{onQueueEdit}
  						{onQueueDelete}
  						{askUser}
@@ -391,37 +403,22 @@
  						{onWebSearchToggle}
  						on:chatVariables
  						on:submit={(e) => {
-@@ -280,10 +417,12 @@
+@@ -315,7 +452,11 @@
+ 	{:else}
  		<div class="mx-auto max-w-2xl mt-2" in:fade={{ duration: 200, delay: 200 }}>
  			<div class="mx-5">
- 				<Suggestions
--					suggestionPrompts={atSelectedModel?.info?.meta?.suggestion_prompts ??
--						models[selectedModelIdx]?.info?.meta?.suggestion_prompts ??
--						$config?.default_prompt_suggestions ??
--						[]}
-+					suggestionPrompts={suggestionList.length
-+						? suggestionList
-+						: (atSelectedModel?.info?.meta?.suggestion_prompts ??
-+							models[selectedModelIdx]?.info?.meta?.suggestion_prompts ??
-+							$config?.default_prompt_suggestions ??
-+							[])}
- 					inputValue={prompt}
- 					{onSelect}
- 				/>
+-				<Suggestions suggestionPrompts={selectedSuggestionPrompts} inputValue={prompt} {onSelect} />
++				<Suggestions
++					suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}
++					inputValue={prompt}
++					{onSelect}
++				/>
+ 			</div>
+ 		</div>
+ 	{/if}
 --- a/src/lib/components/chat/Chat.svelte
 +++ b/src/lib/components/chat/Chat.svelte
-@@ -845,7 +845,9 @@
- 				await processNextInQueue(chatIdProp);
- 			}
- 
--			if (!(await restoreChatInput(storageChatInput))) {
-+			if (!(await restoreChatInput(storageChatInput)) && !restoreMode(chatIdProp)) {
-+				// ai-stack: only fall back to the model's defaults when this chat has no mode of
-+				// its own. Otherwise sending a message would silently reset it.
- 				await setDefaults();
- 			}
- 
-@@ -1584,6 +1586,11 @@
+@@ -2041,6 +2041,11 @@
  
  		const init = async () => {
  			if (!chatIdProp) {
@@ -433,7 +430,7 @@
  				loading = false;
  				await tick();
  			}
-@@ -1601,6 +1608,10 @@
+@@ -2058,6 +2063,10 @@
  				codeInterpreterEnabled = false;
  
  				await restoreChatInput(storageChatInput);
@@ -444,7 +441,19 @@
  			}
  
  			messageInput?.focus({ preventScroll: true });
-@@ -4054,6 +4065,103 @@
+@@ -3182,7 +3191,10 @@
+ 						sessionStorage.getItem(`chat-input${chatIdProp ? `-${chatIdProp}` : ''}`)
+ 					);
+ 					if (signal.aborted) return;
+-					await setDefaults(restored);
++					// ai-stack: only fall back to the model's defaults when this chat has no mode of
++					// its own. Otherwise sending a message would silently reset it.
++					const modeRestored = !restored && restoreMode(chatIdProp);
++					await setDefaults(restored || modeRestored);
+ 					if (signal.aborted) return;
+ 					loading = false;
+ 					await tick();
+@@ -5162,6 +5174,103 @@
  		initiateOAuthRedirect(tool);
  	};
  
@@ -548,7 +557,7 @@
  	const clearDraft = async (chatId: string | null = null) => {
  		if (saveDraftTimeout) {
  			clearTimeout(saveDraftTimeout);
-@@ -4468,6 +4576,7 @@
+@@ -5678,6 +5787,7 @@
  											}
  										}}
  										onWebSearchToggle={handleWebSearchToggle}
@@ -556,7 +565,7 @@
  										on:chatVariables={() => {
  											showChatVariablesModal = true;
  										}}
-@@ -4560,6 +4669,7 @@
+@@ -5779,6 +5889,7 @@
  											}
  										}}
  										onWebSearchToggle={handleWebSearchToggle}
@@ -564,7 +573,7 @@
  										on:chatVariables={() => {
  											showChatVariablesModal = true;
  										}}
-@@ -4606,6 +4716,7 @@
+@@ -5834,6 +5945,7 @@
  									onQueueEdit={editQueuedMessage}
  									onQueueDelete={deleteQueuedMessage}
  									onWebSearchToggle={handleWebSearchToggle}
@@ -574,7 +583,7 @@
  									}}
 --- a/src/lib/components/layout/Sidebar.svelte
 +++ b/src/lib/components/layout/Sidebar.svelte
-@@ -154,6 +154,14 @@
+@@ -280,6 +280,14 @@
  
  	$: pinnedItems = $settings?.pinnedMenuItems ?? DEFAULT_PINNED_ITEMS;
  
@@ -586,10 +595,10 @@
 +	let tasksChannel = null;
 +	$: tasksChannel = ($channels ?? []).find((c) => c?.name === TASKS_CHANNEL_NAME) ?? null;
 +
- 	const isMenuItemVisible = (id) => {
+ 	$: isMenuItemVisible = (id) => {
  		switch (id) {
  			case 'notes':
-@@ -1295,6 +1303,43 @@
+@@ -1485,6 +1493,43 @@
  								{/if}
  							{/each}
  						</div>
@@ -635,7 +644,7 @@
  					{#if $visiblePinnedModels.length > 0}
 --- a/src/routes/auth/+page.svelte
 +++ b/src/routes/auth/+page.svelte
-@@ -33,6 +33,21 @@
+@@ -39,6 +39,21 @@
  
  	let mode = $config?.features.enable_ldap ? 'ldap' : 'signin';
  
@@ -657,16 +666,16 @@
  	let form = null;
  
  	let name = '';
-@@ -249,7 +264,7 @@
- 				{:else}
- 					<div class="my-auto flex flex-col justify-center items-center">
- 						<div id="auth-login-card" class=" sm:max-w-md my-auto pb-10 w-full dark:text-gray-100">
+@@ -312,7 +327,7 @@
+ 							id="auth-login-card"
+ 							class=" sm:max-w-md my-auto sm:pb-10 w-full dark:text-gray-100"
+ 						>
 -							{#if $config?.metadata?.auth_logo_position === 'center'}
 +							{#if ($config?.metadata?.auth_logo_position ?? 'center') === 'center'}
  								<div class="flex justify-center mb-6">
  									<!-- LICENSE covers this Open WebUI sign-in logo.
  									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-@@ -273,13 +288,17 @@
+@@ -336,13 +351,17 @@
  								<div class="mb-1">
  									<div class=" text-2xl font-normal">
  										{#if $config?.onboarding ?? false}
@@ -688,7 +697,7 @@
  										{/if}
  									</div>
  
-@@ -448,6 +467,27 @@
+@@ -520,6 +539,27 @@
  								</div>
  							</form>
  
@@ -716,18 +725,22 @@
  							{#if Object.keys($config?.oauth?.providers ?? {}).length > 0}
  								<div class="inline-flex items-center justify-center w-full">
  									<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
-@@ -618,7 +658,7 @@
+@@ -690,10 +730,10 @@
  			</div>
  		</div>
  
--		{#if !$config?.metadata?.auth_logo_position}
-+		{#if $config?.metadata?.auth_logo_position === 'corner'}
- 			<div class="fixed m-10 z-50">
+-		{#if !$config?.metadata?.auth_logo_position || $config?.metadata?.auth_logo_position === 'top-right'}
++		{#if $config?.metadata?.auth_logo_position && $config?.metadata?.auth_logo_position !== 'center'}
+ 			<div
+ 				class="fixed top-0 m-10 z-50"
+-				class:left-0={!$config?.metadata?.auth_logo_position}
++				class:left-0={$config?.metadata?.auth_logo_position !== 'top-right'}
+ 				class:right-0={$config?.metadata?.auth_logo_position === 'top-right'}
+ 			>
  				<div class="flex space-x-2">
- 					<div class=" self-center">
 --- a/src/lib/components/chat/Messages/ResponseMessage.svelte
 +++ b/src/lib/components/chat/Messages/ResponseMessage.svelte
-@@ -10,6 +10,30 @@
+@@ -18,6 +18,30 @@
  
  	const dispatch = createEventDispatcher();
  
@@ -758,37 +771,34 @@
  	import { createNewFeedback, getFeedbackById, updateFeedbackById } from '$lib/apis/evaluations';
  	import { getChatById } from '$lib/apis/chats';
  	import { generateTags } from '$lib/apis';
-@@ -1195,25 +1219,16 @@
+@@ -1230,6 +1254,7 @@
  								{/if}
  
- 								{#if message.usage}
+ 								{#if Object.keys(message.usage ?? {}).some((key) => key !== 'incomplete') && $visibleControls['chat.usage']}
 +									{@const _stats = generationStats(message.usage)}
+ 									{@const usage = JSON.stringify(message.usage, null, 2)
+ 										.replace(/"([^(")"]+)":/g, '$1:')
+ 										.slice(1, -1)
+@@ -1245,7 +1270,7 @@
+ 										.join('\n')}
+ 									<span id="usage-{message.id}" hidden>{usage}</span>
  									<Tooltip
--										content={message.usage
--											? `<pre>${sanitizeResponseContent(
--													JSON.stringify(message.usage, null, 2)
--														.replace(/"([^(")"]+)":/g, '$1:')
--														.slice(1, -1)
--														.split('\n')
--														.map((line) => line.slice(2))
--														.map((line) => (line.endsWith(',') ? line.slice(0, -1) : line))
--														.join('\n')
--												)}</pre>`
--											: ''}
-+										content={`<pre>${sanitizeResponseContent(generationStats(message.usage).lines.join('\n'))}</pre>`}
+-										content={`<pre>${sanitizeResponseContent(usage)}</pre>`}
++										content={`<pre>${sanitizeResponseContent(_stats.lines.join('\n'))}</pre>`}
+ 										allowHTML={true}
  										placement="bottom"
  									>
- 										<button
- 											aria-hidden="true"
+@@ -1254,7 +1279,7 @@
+ 											aria-describedby="usage-{message.id}"
  											class=" {isLastMessage || ($settings?.highContrastMode ?? false)
  												? 'visible'
--												: 'hover-reveal'} p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-white hover:text-black transition whitespace-pre-wrap"
-+												: 'hover-reveal'} flex items-center gap-0.5 p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-white hover:text-black transition whitespace-pre-wrap"
+-												: 'hover-reveal'} inline-flex size-7 shrink-0 items-center justify-center p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition whitespace-pre-wrap"
++												: 'hover-reveal'} inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition whitespace-pre-wrap"
  											on:click={() => {
  												console.log(message);
  											}}
-@@ -1234,6 +1249,9 @@
- 													d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"
+@@ -1287,6 +1312,9 @@
+ 													stroke-linejoin="round"
  												/>
  											</svg>
 +											{#if _stats.tokenRate !== null}

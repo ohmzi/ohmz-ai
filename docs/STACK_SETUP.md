@@ -132,7 +132,7 @@ Operator-critical, and until 2026-08-08 written down nowhere but code comments.
 | | |
 |---|---|
 | Image tag | `ai-stack/open-webui:task-mode` — what `compose/openwebui/run.sh` ends its `docker run` with |
-| Pinned to | Open WebUI **v0.11.3** (`OWUI_REV=2a960a59…`), base digest `sha256:f27666b8…` (`v0.11.3-cuda`). Bumped from 0.10.2 on 2026-09-17. |
+| Pinned to | Open WebUI **v0.13.3** (`OWUI_REV=b0e6098e…`), base digest `sha256:e628bf3b…` (`v0.13.3-cuda`). Bumped from 0.11.3 on 2026-11-10 (from 0.10.2 on 2026-09-17). |
 | Build | `docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/`, then `compose/openwebui/run.sh` (which already points at that tag) |
 | What is rebuilt | The frontend, **plus exactly one backend file**. `compose/openwebui/fork/Dockerfile` clones open-webui at `OWUI_REV`, `git apply --verbose`s `task-mode.patch` and `shell-cache.patch`, runs `npm ci && npm run build` in `node:22-alpine`, then COPYs `/src/build` **and `backend/open_webui/main.py`** onto a base pinned **by digest** rather than by the `cuda` tag. The rest of the backend, the CUDA layers and every dependency stay byte-identical upstream. |
 | What it adds | Four mutually-exclusive mode buttons in the chat input (Internet / Code / Task / Notebook), a sidebar Background-tasks shortcut that resolves the delivery channel by name (`background-tasks`), and `Cache-Control: no-cache` on the SPA shell (the splash-screen hang — see below). |

@@ -69,55 +69,50 @@ sub(
     "generationStats helper")
 
 # ---------------------------------------------------------------- the tooltip body
-# The old expression is a 10-line pipeline that JSON.stringifies and then strips the quoting back
-# out line by line. generationStats already produces the finished lines, so this collapses to one.
+# RE-DERIVED for 0.13.3. Upstream now precomputes the dump into `{@const usage = ...}` (also used by
+# a hidden aria-describedby span, which is left alone) and the Tooltip just renders it. So the only
+# change here is what the Tooltip renders: generationStats already produces the finished lines.
 sub(
-    "\t" * 10 + "content={message.usage\n"
-    + "\t" * 11 + "? `<pre>${sanitizeResponseContent(\n"
-    + "\t" * 13 + "JSON.stringify(message.usage, null, 2)\n"
-    + "\t" * 14 + ".replace(/\"([^(\")\"]+)\":/g, '$1:')\n"
-    + "\t" * 14 + ".slice(1, -1)\n"
-    + "\t" * 14 + ".split('\\n')\n"
-    + "\t" * 14 + ".map((line) => line.slice(2))\n"
-    + "\t" * 14 + ".map((line) => (line.endsWith(',') ? line.slice(0, -1) : line))\n"
-    + "\t" * 14 + ".join('\\n')\n"
-    + "\t" * 12 + ")}</pre>`\n"
-    + "\t" * 11 + ": ''}",
-    "\t" * 10
-    + "content={`<pre>${sanitizeResponseContent(generationStats(message.usage).lines.join('\\n'))}</pre>`}",
+    "\t" * 10 + "content={`<pre>${sanitizeResponseContent(usage)}</pre>`}",
+    "\t" * 10 + "content={`<pre>${sanitizeResponseContent(_stats.lines.join('\\n'))}</pre>`}",
     "tooltip content")
 
 # ---------------------------------------------------------------- the button face
-# `items-center gap-0.5` so the rate sits beside the icon instead of under it. The whitespace-pre-wrap
-# is kept: it is what stops the label wrapping mid-number on a narrow column.
-sub(
-    ": 'hover-reveal'} p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg "
-    "dark:hover:text-white hover:text-black transition whitespace-pre-wrap",
-    ": 'hover-reveal'} flex items-center gap-0.5 p-1.5 hover:bg-black/5 "
-    "dark:hover:bg-white/5 rounded-lg dark:hover:text-white hover:text-black transition "
-    "whitespace-pre-wrap",
-    "button class")
+# 0.13.3 made the info button a fixed `size-7` square. The rate sits beside the icon, so the square
+# becomes a minimum (`h-7 min-w-7`) and gains `gap-0.5`; with no rate it renders exactly as before.
+# whitespace-pre-wrap is kept: it is what stops the label wrapping mid-number on a narrow column.
+# The class string is shared by every action button under a reply (13 in 0.13.3), so the anchor
+# carries the info button's own click handler to pin it to this one.
+_CLS = (": 'hover-reveal'} inline-flex @SIZE@ shrink-0 items-center justify-center @GAP@p-1.5 hover:bg-black/5 "
+        "dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition "
+        "whitespace-pre-wrap\"\n" + "\t" * 11 + "on:click={() => {\n" + "\t" * 12 + "console.log(message);")
+sub(_CLS.replace("@SIZE@", "size-7").replace("@GAP@", ""),
+    _CLS.replace("@SIZE@", "h-7 min-w-7").replace("@GAP@", "gap-0.5 "), "button class")
 
 # The visible figure. Gated on a real rate: a render or a notebook answer has `usage` but no rate,
-# and the button must not claim one.
+# and the button must not claim one. 0.13.3 has two identical icon tails at this depth, so the
+# anchor runs on into the Fork button that follows the info one.
+_NEXT = "\n" + "\t" * 8 + "{#if $user && message.done && forkHandler"
 sub(
     "\t" * 11 + "</svg>\n"
-    + "\t" * 10 + "</button>",
+    + "\t" * 10 + "</button>\n"
+    + "\t" * 9 + "</Tooltip>\n"
+    + "\t" * 8 + "{/if}\n" + _NEXT,
     "\t" * 11 + "</svg>\n"
     + "\t" * 11 + "{#if _stats.tokenRate !== null}\n"
     + "\t" * 12 + '<span class="text-xs font-normal">{_stats.tokenRate} tok/s</span>\n'
     + "\t" * 11 + "{/if}\n"
-    + "\t" * 10 + "</button>",
+    + "\t" * 10 + "</button>\n"
+    + "\t" * 9 + "</Tooltip>\n"
+    + "\t" * 8 + "{/if}\n" + _NEXT,
     "button label")
 
 # ------------------------------------------------------------------------------- bind it together
-# Placed first in the block so the Tooltip below can read it. `{@const}` is only legal as an
-# immediate child of a block, which is exactly where this goes.
-sub(
-    "\t" * 8 + "{#if message.usage}",
-    "\t" * 8 + "{#if message.usage}\n"
-    + "\t" * 9 + "{@const _stats = generationStats(message.usage)}",
-    "stats binding")
+# Beside upstream's own `{@const usage}` so the Tooltip below can read it. `{@const}` is only legal
+# as an immediate child of a block; 0.13.3's gate also hides a usage carrying only `incomplete`.
+_GATE = ("\t" * 8 + "{#if Object.keys(message.usage ?? {}).some((key) => key !== 'incomplete') "
+         "&& $visibleControls['chat.usage']}\n")
+sub(_GATE, _GATE + "\t" * 9 + "{@const _stats = generationStats(message.usage)}\n", "stats binding")
 
 out = os.path.join(SC, "ResponseMessage.svelte.new")
 open(out, "w", encoding="utf-8").write(s)
