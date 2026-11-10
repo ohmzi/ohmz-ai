@@ -364,7 +364,7 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
 
   <footer>
     <p>Built from <code>~/StudioProjects/ai-stack</code> on the homelab: the routing order in <code>pipes/auto_assistant.py</code> (<code>pipe()</code>), model figures in <code>docs/MODELS.md</code>, and the README, HERMES_AGENT, PUBLIC_INSTANCE and FLIGHTCLAW docs. Memory figures are the repo's own nvidia-smi measurements.</p>
-    <p>The README's pipe table is behind the code in two places: it still names Qwen-Image-Edit 2509 for edits and Lustify SDXL for Photoreal. Both moved on 4 Oct 2026, to FireRed-Image-Edit 1.1 and Lustify V10 (Krea 2). This map follows the code.</p>
+    <p>Photoreal moved again on 29 Oct 2026, from Lustify V10 to SNOFS (Krea 2 Turbo); edits had already moved to FireRed-Image-Edit 1.1 on 4 Oct 2026. This map follows the code.</p>
   </footer>
 </div>
 
@@ -399,7 +399,7 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
       ["m-redcraft", "RedCraft", "Krea 2 · text to image"],
       ["m-firered", "FireRed-Image-Edit 1.1", "instruction edits"],
       ["m-wan", "Wan 2.2", "A14B · 5B · image to video"],
-      ["m-lustify", "Lustify V10", "Krea 2 · Photoreal"],
+      ["m-snofs", "SNOFS", "Krea 2 Turbo · Photoreal"],
       ["m-scail", "SCAIL-2", "Wan 2.1 14B · motion"] ] },
     { id: "svc", name: "Runs on", nodes: [
       ["s-ollama", "Ollama", ":11434"],
@@ -477,14 +477,14 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
         "Wan 2.2 image-to-video moves that picture the way your words describe."],
       models: ["Wan 2.2 I2V"], time: "Minutes." },
     { id: "photoreal", g: "Make", label: "Photoreal", how: "Pick Photoreal in the model picker.",
-      e: IN.concat([["i-owui", "i-picker"], ["i-picker", "r-photoreal"], ["r-photoreal", "m-genesis"], ["m-genesis", "s-ollama"], ["r-photoreal", "m-lustify"], ["m-lustify", "s-comfy"], ["r-photoreal", "m-firered"], ["m-firered", "s-comfy"]]),
+      e: IN.concat([["i-owui", "i-picker"], ["i-picker", "r-photoreal"], ["r-photoreal", "m-genesis"], ["m-genesis", "s-ollama"], ["r-photoreal", "m-snofs"], ["m-snofs", "s-comfy"], ["r-photoreal", "m-firered"], ["m-firered", "s-comfy"]]),
       steps: ["A separate pipe. The Assistant can't reach this model.",
         "hermes-genesis writes the prompt. It was chosen partly because it didn't refuse any of the five prompt-writing tests.",
-        "Lustify V10 (Krea 2) renders it at 8 steps, cfg 1.0.",
-        "A change to a picture it made is drawn again by Lustify: same seed, the change folded into its prompt.",
+        "SNOFS (Krea 2 Turbo) renders it at 8 steps, cfg 1.0.",
+        "A change to a picture it made is drawn again by SNOFS: same seed, the change folded into its prompt.",
         "An uploaded photo is edited on FireRed-Image-Edit so the person stays the same, and never goes through the uncensored path.",
         "Each edit is checked against your words, with one corrected retry on a miss."],
-      models: ["Lustify V10", "FireRed-Image-Edit 1.1", "hermes-genesis:apex-compact"], time: "Seconds for a new picture." },
+      models: ["SNOFS", "FireRed-Image-Edit 1.1", "hermes-genesis:apex-compact"], time: "Seconds for a new picture." },
     { id: "motion", g: "Make", label: "Dance, wave or walk", how: "Pick Animate, attach a full-body picture, name a motion.",
       e: IN.concat([["i-owui", "i-picker"], ["i-picker", "r-animate"], ["r-animate", "m-scail"], ["m-scail", "s-comfy"]]),
       steps: ["Your words only choose the motion: dance, wave or walk. They aren't a prompt.",

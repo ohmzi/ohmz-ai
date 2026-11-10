@@ -3,7 +3,7 @@ title: Uncensored
 author: local
 version: 0.7.0
 required_open_webui_version: 0.5.0
-description: Photorealistic uncensored images (Lustify V10, Krea 2) via local ComfyUI. Edits of an uploaded photo run through FireRed-Image-Edit 1.1 so the subject stays the same person, with the request rewritten from the picture, the result checked against your words, and one corrected retry. A picture Photoreal made itself is re-rendered from its own prompt and seed instead. Follow-ups ("make this picture animated", "remove the hat") keep editing the previous picture, and background-task calls never render. Non-blocking (async); auto-frees GPU VRAM.
+description: Photorealistic uncensored images (SNOFS, Krea 2 Turbo) via local ComfyUI. Edits of an uploaded photo run through FireRed-Image-Edit 1.1 so the subject stays the same person, with the request rewritten from the picture, the result checked against your words, and one corrected retry. A picture Photoreal made itself is re-rendered from its own prompt and seed instead. Follow-ups ("make this picture animated", "remove the hat") keep editing the previous picture, and background-task calls never render. Non-blocking (async); auto-frees GPU VRAM.
 """
 import asyncio, base64, hashlib, json, os, random, re, sys, time
 import requests
@@ -49,13 +49,13 @@ NEG = ("cartoon, anime, drawing, painting, illustration, 3d, render, cgi, sketch
        "deformed, disfigured, bad anatomy, bad hands, extra fingers, mutated hands, "
        "watermark, signature, text, blurry, lowres, low quality, worst quality")
 DENOISE = 0.65  # SDXL img2img strength. Only used on the fallback path — see the note below.
-ENHANCE = True  # expand a terse idea into a full Lustify prompt via the local uncensored LLM (txt2img)
+ENHANCE = True  # expand a terse idea into a full SNOFS prompt via the local uncensored LLM (txt2img)
 METRICS_PATH = os.environ.get("MEDIA_METRICS", "/app/backend/data/media_metrics.jsonl")
 
 # Where a picture came from. Every picture this pipe renders from a prompt (text-to-image or a
 # re-render) is recorded per chat as {digest, prompt, seed}. Two things read it:
 #   * a follow-up edit of one of those pictures re-renders it from its own prompt and seed with
-#     the change folded in, because Lustify follows its own prompt and FireRed (censored) often
+#     the change folded in, because SNOFS follows its own prompt and FireRed (censored) often
 #     ignores exactly the edits people ask of this pipe;
 #   * the uncensored SDXL img2img engine is allowed ONLY for a recorded picture. An uploaded photo
 #     can be a real person who never agreed to it, so uploads always go through FireRed.
@@ -79,10 +79,11 @@ _EDIT_FORMAT = {"type": "object",
                                "avoid": {"type": "array", "items": {"type": "string"}}},
                 "required": ["edit", "avoid"]}
 
-# Lustify V10 is a Krea 2 model whose text encoder is Qwen3-VL, so it reads sentences. The old
-# prompt asked for under-60-token tag lists, which was the SDXL/CLIP contract and wasted it.
+# SNOFS is a Krea 2 model whose text encoder is Qwen3-VL, so it reads sentences; it was trained
+# on natural language, not tags, so the pipe's sentence prompts suit it. The old prompt asked
+# for under-60-token tag lists, which was the SDXL/CLIP contract and wasted it.
 ENHANCE_SYS = (
-    "You write prompts for Lustify V10, a photorealistic image model whose text encoder reads "
+    "You write prompts for SNOFS, a photorealistic image model whose text encoder reads "
     "full sentences. Rewrite the user's idea as ONE natural-language description of the photo: "
     "the subject and their appearance, pose and expression, clothing, the setting, the lighting, "
     "and the camera and lens. The user's words are hard requirements: keep every person count, "
@@ -136,7 +137,7 @@ def _extract_json(text):
 # They produced a different person in the same pose, and no denoise value fixes that.
 # SDXL img2img gives the reference exactly one channel of influence — the initial latent —
 # and at denoise 0.65 sampling starts above the sigma where facial identity lives, so the
-# face is resampled from Lustify's prior rather than reconstructed. Lowering the denoise
+# face is resampled from the checkpoint's prior rather than reconstructed. Lowering the denoise
 # only trades the edit away: below ~0.35 nothing happens, above ~0.55 it is a stranger, and
 # a structural edit needs the high end. One scalar cannot be low where the face is and high
 # where the jacket is.
@@ -154,7 +155,7 @@ class Pipe:
         EDIT_ENGINE: str = Field(
             default="qwen",
             description="Engine for reference-image edits. 'qwen' = FireRed-Image-Edit 1.1, keeps "
-                        "the subject the same person (~40 s). 'sdxl' = the old Lustify img2img "
+                        "the subject the same person (~40 s). 'sdxl' = the old uncensored img2img "
                         "path, uncensored, but the face WILL drift (~13 s). 'sdxl' applies only to "
                         "pictures this pipe made; an uploaded photo always uses FireRed.")
         EDIT_QUALITY: str = Field(
@@ -176,20 +177,21 @@ class Pipe:
         OWN_PICTURES: str = Field(
             default="rerender",
             description="How to change a picture this pipe made: 'rerender' = the same seed with "
-                        "the change folded into its prompt (Lustify, follows the prompt) | 'edit' "
+                        "the change folded into its prompt (SNOFS, follows the prompt) | 'edit' "
                         "= FireRed like an upload.")
 
     def __init__(self):
         self.valves = self.Valves()
         self.comfy = "http://localhost:8188"
         self.ollama = "http://localhost:11434"
-        # Lustify V10 (Krea 2), the direct lineage successor to lustifySDXL — same author, moved
-        # from SDXL to Krea 2 for training quality. Swapped 2026-10-04; `lustifySDXL.safetensors`
-        # stays on disk for rollback (docs/MODELS.md). It is a Krea 2 DiT, so it loads through the
-        # SAME stack the t2i lane uses (UNETLoader + CLIPLoader type=krea2 + the Qwen-Image VAE)
-        # rather than CheckpointLoaderSimple, and it runs at Krea 2's own sampler settings
-        # (er_sde/simple, cfg 1.0, 8 steps) instead of SDXL's dpmpp_2m/karras at cfg 5.
-        self.model = "krea2/lustifyV10Krea2_turbo_fp8.safetensors"
+        # SNOFS (Krea 2 Turbo, merged v1.4) — an adult-content finetune merged onto Krea 2 Turbo
+        # (civitai model 2416142; its LoKR source is 1972981). Replaced Lustify V10 on 2026-10-29;
+        # `lustifyV10Krea2_turbo_fp8.safetensors` stays on disk for rollback (docs/MODELS.md).
+        # It is a Krea 2 DiT too, so it loads through the SAME stack the t2i lane uses
+        # (UNETLoader + CLIPLoader type=krea2 + the Qwen-Image VAE) and runs at Krea 2's own
+        # sampler settings (er_sde/simple, cfg 1.0, 8 steps). The merged build is used rather than
+        # the LoKR so the graph needs no LoRA node; SNOFS is trained on natural language, not tags.
+        self.model = "krea2/snofsSexNudesAndOther_krea2TurboV14.safetensors"
         self.clip = "qwen3vl_4b_fp8_scaled.safetensors"
         self.vae = "qwen_image_vae.safetensors"
         # Prompt enhancement MUST use an uncensored model — gemma4/gemma3 refuse this content and
@@ -334,7 +336,7 @@ class Pipe:
         return v if v in ("rerender", "edit") else "rerender"
 
     def _enhance(self, prompt):
-        """Expand a terse idea into a full natural-language Lustify prompt via the local
+        """Expand a terse idea into a full natural-language SNOFS prompt via the local
         uncensored LLM. Text-to-image only. Falls back to the raw text on any error."""
         if not ENHANCE or not prompt:
             return prompt
@@ -426,7 +428,7 @@ class Pipe:
 
     def _merge_prompt(self, prompt, change):
         """The prompt that produced a picture, rewritten to show `change`. Falls back to the
-        prompt with the change appended, which still moves Lustify the right way."""
+        prompt with the change appended, which still moves SNOFS the right way."""
         fallback = f"{prompt} {change}".strip()
         if not prompt:
             return change
@@ -533,8 +535,8 @@ class Pipe:
         rewriter entirely whenever a reference was attached (`if not ref_b64`), so a raw instruction
         went straight into CLIPTextEncode. SDXL cannot follow instructions; it renders a description
         of a finished image, so "undress this girl, keep her the same" was read as a bag of generic
-        subject tags — an active pull toward Lustify's average face, which is exactly the observed
-        failure.
+        subject tags — an active pull toward the checkpoint's average face, which is exactly the
+        observed failure.
 
         The rewriter SEES the photo (this tenant has vision + a real projector), so it can restate
         the traits that must survive. Generic "keep them the same" wording provably does not work:
@@ -555,7 +557,7 @@ class Pipe:
             return instruction, ""
 
     def _build_t2i_wf(self, prompt, negative, seed, ref_name=None):
-        """Lustify V10 (Krea 2). txt2img, or img2img when ref_name is set. Output node is "9".
+        """SNOFS (Krea 2 Turbo). txt2img, or img2img when ref_name is set. Output node is "9".
 
         THE NEGATIVE IS INERT, and that is a property of the model, not an oversight. Krea 2 is a
         cfg-1.0 model, where guidance is mathematically unable to act on a negative branch, so it
@@ -666,7 +668,7 @@ class Pipe:
         `origin` ({prompt, seed}) whenever the picture can be drawn again from a prompt.
 
         Three paths:
-          * no reference: text-to-image on Lustify;
+          * no reference: text-to-image on SNOFS;
           * a picture this pipe made, with OWN_PICTURES=rerender: the same seed with the change
             folded into its own prompt (_rerender);
           * anything else, an upload above all: FireRed with the request rewritten from the
@@ -764,7 +766,7 @@ class Pipe:
     def _rerender(self, change, ref_b64, origin, seed, meta, t0):
         """A picture this pipe made, drawn again with `change` folded into its own prompt.
 
-        The same seed and a mostly unchanged prompt keep the composition, and Lustify follows its
+        The same seed and a mostly unchanged prompt keep the composition, and SNOFS follows its
         prompt, which FireRed often does not do for the edits this pipe gets most (21 of the
         first 29). Checked against the original like an edit; the retry folds the checker's
         correction into the prompt as well and keeps the seed."""
@@ -829,7 +831,7 @@ class Pipe:
         return f"\n\n*⚠️ After a corrected retry the check still says: {fix}*"
 
     def _edit_sdxl(self, prompt, ref_b64, seed, meta, t0):
-        """The old Lustify img2img edit, for this pipe's own pictures only (see _engine). No check:
+        """The old uncensored img2img edit, for this pipe's own pictures only (see _engine). No check:
         it cannot take a correction, it re-describes the whole picture."""
         instruction = prompt or "photorealistic, highly detailed, sharp focus, natural lighting"
         avoid = ""
@@ -902,18 +904,18 @@ class Pipe:
         identity guarantees, and a silent downgrade would look like the model getting worse."""
         seed = f"seed {meta['seed']}"
         if not editing:
-            return f"Lustify V10 Krea 2 · 1024×1024 · 8 steps · {seed}"
+            return f"SNOFS Krea 2 Turbo · 1024×1024 · 8 steps · {seed}"
         n = meta.get("qa_rounds") or 0
         retried = f" · {n} corrected retr{'y' if n == 1 else 'ies'}" if n else ""
         if meta["engine"] == "rerender":
-            return f"Lustify V10 re-render of its own prompt · {seed}{retried}"
+            return f"SNOFS re-render of its own prompt · {seed}{retried}"
         if meta["engine"] == "qwen":
             d = f"FireRed Edit 1.1 · {meta.get('tier', 'balanced')} · {seed}{retried}"
             return d + (f" · {meta['downgrade']}" if meta.get("downgrade") else "")
         warn = " · identity may drift"
         if meta.get("downgrade"):
             warn = " · FireRed unavailable, identity may drift"
-        return f"Lustify V10 Krea 2 img2img · d{DENOISE} · 8 steps · {seed}{warn}"
+        return f"SNOFS Krea 2 Turbo img2img · d{DENOISE} · 8 steps · {seed}{warn}"
 
     async def pipe(self, body: dict, __event_emitter__=None, __metadata__=None, __task__=None):
         emitter = __event_emitter__

@@ -331,7 +331,7 @@ def main():
             mod.ORIGIN_DIR = saved_dir
 
     print("--- the prompt writer matches the model ---")
-    check("Lustify V10 gets sentences, not the SDXL tag list",
+    check("SNOFS gets sentences, not the SDXL tag list",
           "sentences" in mod.ENHANCE_SYS and "comma-separated" not in mod.ENHANCE_SYS
           and "SDXL" not in mod.ENHANCE_SYS)
     check("a bracket in the label cannot break the image link",
