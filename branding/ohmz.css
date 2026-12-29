@@ -137,6 +137,14 @@
      the light-mode text colour, since `text-black` reads this too. */
   --color-black: #1a1917;
 
+  /* 0.14 split the UI scale out as `base-*`. Steps 50-950 fall back to the
+     gray ramp above, so they follow it; the two ENDS fall back to literal
+     #fff / #000 instead of the tokens just set, and have to be pointed here.
+     Unlayered, so it also beats the invalid mixes upstream's theme layer
+     leaves in --app-base-* when no two-colour theme is chosen. */
+  --app-base-0: var(--color-white);
+  --app-base-1000: var(--color-black);
+
   /* Stock OWUI spends three different hues on "active / selected / info" —
      blue (focus rings, selected citations), sky (the composer toggle pills and
      the unread dot) and indigo. The brand sheet allows exactly one accent, so
@@ -400,9 +408,9 @@ html.light #splash-screen::before {
    and `top: 44%` as INLINE style, so overriding it needs !important — there is
    no stylesheet route to an inline rule.
  *
- * `calc(50% - 276px)` rather than a percentage: the sign-in card is 551px tall
- * and vertically centred, so its logo sits at (100vh - 551) / 2, which is
- * exactly 50vh - 275.5px. Reproducing that arithmetic keeps the two aligned at
+ * `calc(50% - 232px)` rather than a percentage: the sign-in card is 464px tall (0.14)
+ * and vertically centred, so its logo sits at (100vh - 464) / 2, which is
+ * exactly 50vh - 232px. Reproducing that arithmetic keeps the two aligned at
  * EVERY viewport height, which no single percentage can do. max() stops it
  * going off the top on a short window.
  *
@@ -410,7 +418,7 @@ html.light #splash-screen::before {
  * circle the sign-in badge has — the same trick, since that badge is a square
  * PNG clipped round too. */
 #splash-screen #logo {
-  top: max(1rem, calc(50% - 276px)) !important;
+  top: max(1rem, calc(50% - 232px)) !important;
   border-radius: 50%;
   z-index: 1;
 }
@@ -434,12 +442,12 @@ html.light #splash-screen::before {
    --color-black, and layering the gradient separately leaves that alone. The
    pseudo-element is inert (pointer-events + z-index) so it can never sit
    between the user and the form. */
-.fixed.min-h-screen.font-primary {
+#auth-container {
   position: fixed; /* already fixed by the utility class; restated so ::before has a containing block */
   isolation: isolate;
 }
 
-.fixed.min-h-screen.font-primary::before {
+#auth-container::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -453,35 +461,35 @@ html.light #splash-screen::before {
 /* Deeper and more opaque than the dark bloom. Dark adds light to a near-black
    canvas, where a little goes a long way; the same wash on an off-white canvas
    is all but invisible. --ohmz-l-amber at nearly twice the alpha. */
-html.light .fixed.min-h-screen.font-primary::before {
+html.light #auth-container::before {
   background: radial-gradient(ellipse 40rem 20rem at 50% 12%, rgb(168 99 29 / 18%), transparent 72%);
 }
 
 /* Keep the form above the bloom layer. */
-.fixed.min-h-screen.font-primary > * {
+#auth-container > * {
   position: relative;
   z-index: 1;
 }
 
-.fixed.min-h-screen.font-primary input[type='text'],
-.fixed.min-h-screen.font-primary input[type='email'],
-.fixed.min-h-screen.font-primary div.flex:has(> input[type='password']) {
+#auth-container input[type='text'],
+#auth-container input[type='email'],
+#auth-container div.flex:has(> input[type='password']) {
   background: var(--ohmz-raise);
   border: 1px solid var(--ohmz-line);
   border-radius: 10px;
   padding: 10px 12px;
 }
 
-html.light .fixed.min-h-screen.font-primary input[type='text'],
-html.light .fixed.min-h-screen.font-primary input[type='email'],
-html.light .fixed.min-h-screen.font-primary div.flex:has(> input[type='password']) {
+html.light #auth-container input[type='text'],
+html.light #auth-container input[type='email'],
+html.light #auth-container div.flex:has(> input[type='password']) {
   background: #fff;
   border-color: var(--ohmz-l-line);
 }
 
 /* The password row already wraps its reveal button, so the box goes on the
    row and the input inside it stays bare — otherwise you get a box in a box. */
-.fixed.min-h-screen.font-primary div.flex:has(> input[type='password']) > input {
+#auth-container div.flex:has(> input[type='password']) > input {
   background: transparent;
   border: 0;
   padding: 0;
@@ -489,15 +497,15 @@ html.light .fixed.min-h-screen.font-primary div.flex:has(> input[type='password'
 
 /* Chrome paints autofilled fields pale blue over any background it is given;
    the inset shadow is the only way to reach them. */
-.fixed.min-h-screen.font-primary input:-webkit-autofill,
-.fixed.min-h-screen.font-primary input:-webkit-autofill:hover,
-.fixed.min-h-screen.font-primary input:-webkit-autofill:focus {
+#auth-container input:-webkit-autofill,
+#auth-container input:-webkit-autofill:hover,
+#auth-container input:-webkit-autofill:focus {
   -webkit-box-shadow: 0 0 0 1000px var(--ohmz-raise) inset;
   -webkit-text-fill-color: var(--ohmz-text);
   caret-color: var(--ohmz-text);
 }
 
-html.light .fixed.min-h-screen.font-primary input:-webkit-autofill {
+html.light #auth-container input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px #fff inset;
   -webkit-text-fill-color: var(--ohmz-l-text);
 }
@@ -531,12 +539,12 @@ html.light #auth-guest-button {
 }
 
 /* Sign in / Create account — the primary action, so it takes the accent. */
-.fixed.min-h-screen.font-primary button[type='submit'] {
+#auth-container button[type='submit'] {
   background: var(--ohmz-amber);
   color: var(--ohmz-on-amber);
 }
 
-.fixed.min-h-screen.font-primary button[type='submit']:hover {
+#auth-container button[type='submit']:hover {
   background: var(--ohmz-amber-bright);
   color: var(--ohmz-on-amber);
 }
@@ -604,7 +612,8 @@ html.light #auth-guest-button {
  * :has() rather than a fixed class because the heading div carries only Tailwind
  * utilities, which are not a stable hook. The same pattern is already used for
  * the password row above. */
-#auth-page div:has(> .ohmz-wordmark) {
+/* `*`, not `div`: 0.14 made the heading an h1. */
+#auth-page *:has(> .ohmz-wordmark) {
   font-size: 0;
 }
 

@@ -20,16 +20,16 @@ def sub(old, new, why):
     s = s.replace(old, new)
 
 
-# 1. Mode state + the single mutator. Inserted after upstream's own terminal/code-interpreter
+# 1. Mode state + the single mutator. Inserted after upstream's own machine/code-interpreter ("terminal" before 0.14)
 #    exclusivity block, which is the only precedent for one of these turning another off.
 sub(
-    """	// Disable code interpreter when terminal is active (mutually exclusive)
-	$: if ($selectedTerminalId && codeInterpreterEnabled) {
+    """	// Disable code interpreter when a machine is active (mutually exclusive)
+	$: if ($selectedMachineId && codeInterpreterEnabled) {
 		codeInterpreterEnabled = false;
 	}
 """,
-    """	// Disable code interpreter when terminal is active (mutually exclusive)
-	$: if ($selectedTerminalId && codeInterpreterEnabled) {
+    """	// Disable code interpreter when a machine is active (mutually exclusive)
+	$: if ($selectedMachineId && codeInterpreterEnabled) {
 		codeInterpreterEnabled = false;
 	}
 
@@ -90,7 +90,7 @@ sub(
 	const MODE_ON =
 		'text-sky-500 dark:text-sky-300 bg-sky-50 hover:bg-sky-100 dark:bg-sky-400/10 dark:hover:bg-sky-600/10 border border-sky-200/40 dark:border-sky-500/20';
 	const MODE_OFF =
-		'bg-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 border border-transparent';
+		'bg-transparent text-base-600 dark:text-base-300 hover:bg-base-50 dark:hover:bg-base-800 border border-transparent';
 	const MODE_BASE =
 		'shrink-0 px-2 py-[5px] flex gap-1.5 items-center text-xs rounded-full transition-colors duration-300 focus:outline-hidden';
 """,
@@ -212,18 +212,20 @@ sub(ROW, ROW + BUTTONS, "mode buttons")
 # 2b. The Integrations slot of the "+" menu: shown only when something OTHER than the four modes
 #     is left in it. Upstream's gate counts web search and code interpreter, which now have their
 #     own buttons; leaving them in would render an Integrations entry that opens onto nothing.
-sub(T * 11 + "{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}\n",
-    T * 11 + "{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}\n",
+sub(T * 11 + "{#if showWebSearchButton || showImageGenerationButton || showVideoGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}\n",
+    T * 11 + "{#if showImageGenerationButton || showVideoGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}\n",
     "integrations slot gate")
 
 # 3. The dropdown keeps everything EXCEPT the modes that now have their own buttons — one
 #    control per concept, or the two disagree about what is on. (0.13.3: one tab deeper, inside
 #    the InputMenu slot.)
 sub(T * 13 + "selectedModels={selectedModelIds}\n" + T * 13 + "{toggleFilters}\n" + T * 13
-    + "{showWebSearchButton}\n" + T * 13 + "{showImageGenerationButton}\n" + T * 13 + "{showCodeInterpreterButton}\n",
+    + "{showWebSearchButton}\n" + T * 13 + "{showImageGenerationButton}\n" + T * 13
+    + "{showVideoGenerationButton}\n" + T * 13 + "{showCodeInterpreterButton}\n",
     T * 13 + "selectedModels={selectedModelIds}\n" + T * 13 + "toggleFilters={(toggleFilters ?? []).filter(\n"
     + T * 14 + "(f) => !MODE_FILTER_IDS.includes(f.id)\n" + T * 13 + ")}\n" + T * 13 + "showWebSearchButton={false}\n"
-    + T * 13 + "{showImageGenerationButton}\n" + T * 13 + "showCodeInterpreterButton={false}\n",
+    + T * 13 + "{showImageGenerationButton}\n" + T * 13 + "{showVideoGenerationButton}\n" + T * 13
+    + "showCodeInterpreterButton={false}\n",
     "menu props")
 
 # 4. The Task / Notebook chips would duplicate their buttons. (0.13.3 added the

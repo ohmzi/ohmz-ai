@@ -25,7 +25,8 @@ npm ci + npm run build and a container recreate for a text change.
 The lever it uses is the one i18next already provides. en-US/translation.json
 ships every value as "" — English is the fallback, so what you see on screen is
 the KEY. Give a key a non-empty value and that value is what renders, with no
-source patched and no key broken for any other locale.
+source patched and no key broken for any other locale. (Since 0.14 the build fills
+the value in with the same English text; the lever is unchanged.)
 
 HOW IT FINDS THE FILE
 ---------------------
@@ -96,7 +97,10 @@ RULES = [
 # \" and \\\\, and getting that wrong is silent — the pattern simply stops
 # matching the three keys whose value carries escaped quotes, and the script
 # reports a smaller count rather than an error.
-_JS_STR = r'"(?:[^"\\]|\\.)*"'
+#
+# Either quote, since 0.14: values now repeat the English text, so one containing
+# a double quote is single-quoted exactly as its key is.
+_JS_STR = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
 KEY_PATTERNS = [
     ('"', re.compile(r'"((?:[^"\\]|\\.)*WebUI(?:[^"\\]|\\.)*)":(' + _JS_STR + ")")),
     ("'", re.compile(r"'((?:[^'\\]|\\.)*WebUI(?:[^'\\]|\\.)*)':(" + _JS_STR + ")")),
@@ -124,6 +128,11 @@ def decode_key(raw, quote):
     # Single-quoted only ever because the key contains a double quote, which JSON
     # needs escaped; the apostrophe escape goes the other way.
     return json.loads('"' + raw.replace("\\'", "'").replace('"', '\\"') + '"')
+
+
+def decode_value(literal):
+    """The text of a whole string literal, quotes included."""
+    return decode_key(literal[1:-1], literal[0])
 
 
 def die(msg):
@@ -178,12 +187,14 @@ def main():
     def make_rewriter(quote):
         def rewrite(m):
             key, value = decode_key(m.group(1), quote), m.group(2)
-            current = json.loads(m.group(2))
+            current = decode_value(m.group(2))
             # brand() from the CURRENT value when there is one, so an upstream en-US
             # wording is rebranded rather than discarded — and because brand() leaves
             # already-branded text alone (nothing left to match), that is also what
             # makes a re-run a no-op instead of a second pass.
-            want = "" if args.revert else brand(current or key)
+            # Reverting writes the KEY rather than "": 0.14 ships en-US with the English text
+            # as the value, and on older builds an empty value renders the key anyway.
+            want = key if args.revert else brand(current or key)
             if current == want:
                 already.append(key)
                 return m.group(0)
@@ -196,7 +207,9 @@ def main():
 
     patched, matched = body, 0
     for quote, pat in KEY_PATTERNS:
-        matched += len(pat.findall(patched))
+        # Per occurrence, in key AND value: up to 0.13 the value was "", since 0.14 it repeats the
+        # English text, so one pair holds "WebUI" twice.
+        matched += sum(m.group(0).count("WebUI") for m in pat.finditer(patched))
         patched = pat.sub(make_rewriter(quote), patched)
 
     # Value-form keys (see VALUE_PATTERN). Counted per "WebUI" occurrence in the value, since one
@@ -207,7 +220,7 @@ def main():
         if "WebUI" not in value:
             return m.group(0)
         matched += value.count("WebUI")
-        current = json.loads(value)
+        current = decode_value(value)
         if args.revert:
             already.append(m.group(1))
             return m.group(0)

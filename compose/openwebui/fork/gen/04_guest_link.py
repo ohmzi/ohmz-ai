@@ -70,25 +70,19 @@ old_anchor = (
 new_anchor = (
     "\t\t\t\t\t\t\t</form>\n\n"
     "\t\t\t\t\t\t\t{#if guestUrl}\n"
-    "\t\t\t\t\t\t\t\t<div class=\"inline-flex items-center justify-center w-full\">\n"
-    "\t\t\t\t\t\t\t\t\t<hr class=\"w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10\" />\n"
-    "\t\t\t\t\t\t\t\t\t<span class=\"px-3 text-sm font-medium text-gray-900 dark:text-white bg-transparent\"\n"
-    "\t\t\t\t\t\t\t\t\t\t>{$i18n.t('or')}</span\n"
-    "\t\t\t\t\t\t\t\t\t>\n"
-    "\t\t\t\t\t\t\t\t\t<hr class=\"w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10\" />\n"
-    "\t\t\t\t\t\t\t\t</div>\n\n"
-    "\t\t\t\t\t\t\t\t<a\n"
-    "\t\t\t\t\t\t\t\t\tid=\"auth-guest-button\"\n"
-    "\t\t\t\t\t\t\t\t\thref={guestUrl}\n"
-    "\t\t\t\t\t\t\t\t\tclass=\"flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 "
-    "dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition "
-    "w-full rounded-full font-medium text-sm py-2.5\"\n"
-    "\t\t\t\t\t\t\t\t>\n"
+    '\t\t\t\t\t\t\t\t<div\n'
+    '\t\t\t\t\t\t\t\t\tclass="my-4 flex items-center gap-3 text-[0.6875rem] text-base-600 dark:text-base-500"\n'
+    '\t\t\t\t\t\t\t\t>\n'
+    '\t\t\t\t\t\t\t\t\t<hr class="flex-1 h-px border-0 bg-base-100/50 dark:bg-base-0/[0.04]" />\n'
+    "\t\t\t\t\t\t\t\t\t{$i18n.t('or')}\n"
+    '\t\t\t\t\t\t\t\t\t<hr class="flex-1 h-px border-0 bg-base-100/50 dark:bg-base-0/[0.04]" />\n'
+    '\t\t\t\t\t\t\t\t</div>\n'
+    '\t\t\t\t\t\t\t\t<a id="auth-guest-button" href={guestUrl} class={secondaryButtonClass}>\n'
     "\t\t\t\t\t\t\t\t\t{$i18n.t('Continue without an account')}\n"
-    "\t\t\t\t\t\t\t\t</a>\n"
-    "\t\t\t\t\t\t\t\t<div class=\"mt-2 text-xs text-center text-gray-500 dark:text-gray-400\">\n"
+    '\t\t\t\t\t\t\t\t</a>\n'
+    '\t\t\t\t\t\t\t\t<div class="mt-2 text-[0.6875rem] text-center text-base-600 dark:text-base-400">\n'
     "\t\t\t\t\t\t\t\t\t{$i18n.t('Chat only — nothing is saved.')}\n"
-    "\t\t\t\t\t\t\t\t</div>\n"
+    '\t\t\t\t\t\t\t\t</div>\n'
     "\t\t\t\t\t\t\t{/if}\n\n"
     "\t\t\t\t\t\t\t{#if Object.keys($config?.oauth?.providers ?? {}).length > 0}"
 )
@@ -142,8 +136,8 @@ sub(
     "corner logo: only when explicitly asked for",
 )
 sub(
-    "class:left-0={!$config?.metadata?.auth_logo_position}",
-    "class:left-0={$config?.metadata?.auth_logo_position !== 'top-right'}",
+    "class:start-0={!$config?.metadata?.auth_logo_position}",
+    "class:start-0={$config?.metadata?.auth_logo_position !== 'top-right'}",
     "corner logo: left unless top-right",
 )
 

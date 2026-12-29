@@ -46,7 +46,7 @@
 #   <title>Open WebUI</title>                     what anything reading the raw
 #     HTML sees — bookmarks, link previews, iOS's add-to-home-screen prefill.
 #     loader.js only fixes the title once JS has run.
-#   <meta name="theme-color" content="#171717">   stock neutral; paints the
+#   <meta name="theme-color" content="#121212">   stock neutral; paints the
 #     Android status bar and Chrome-mobile's tab strip.
 #   apple-mobile-web-app-title                    absent; it is what iOS labels
 #     a home-screen icon with.
@@ -94,7 +94,7 @@ BRAND_THEME='#1a1917'
 # backup for the same reason the fingerprints are stripped rather than restored:
 # deterministic, and it cannot resurrect a half-branded shell.
 STOCK_NAME='Open WebUI'
-STOCK_THEME='#171717'
+STOCK_THEME='#121212'   # 0.14; it was #171717 up to 0.13
 STOCK_MANIFEST=/manifest.json
 
 # Everything build_assets.py emits, plus the manifest.
@@ -377,7 +377,7 @@ fi
 # The last sed is not a duplicate of the theme-color one. The meta tag only
 # holds until the inline anti-FOUC script runs, roughly a frame later: that
 # script setAttribute()s theme-color from its own hardcoded table, so the tag
-# alone would be overwritten with stock #171717 on every load. It is matched
+# alone would be overwritten with stock #121212 on every load. It is matched
 # single-quoted, which is exactly and only how the script spells it — the meta
 # tag uses double quotes — so this cannot touch the markup. Only the DARK entry
 # is rebranded; light (#ffffff), oled-dark (#000000) and her (#983724) are

@@ -83,8 +83,8 @@ sub(
 # whitespace-pre-wrap is kept: it is what stops the label wrapping mid-number on a narrow column.
 # The class string is shared by every action button under a reply (13 in 0.13.3), so the anchor
 # carries the info button's own click handler to pin it to this one.
-_CLS = (": 'hover-reveal'} inline-flex @SIZE@ shrink-0 items-center justify-center @GAP@p-1.5 hover:bg-black/5 "
-        "dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition "
+_CLS = (": 'hover-reveal'} inline-flex @SIZE@ shrink-0 items-center justify-center @GAP@p-1.5 hover:bg-base-1000/5 "
+        "dark:hover:bg-base-0/5 rounded-lg dark:hover:text-base-400 hover:text-base-600 transition "
         "whitespace-pre-wrap\"\n" + "\t" * 11 + "on:click={() => {\n" + "\t" * 12 + "console.log(message);")
 sub(_CLS.replace("@SIZE@", "size-7").replace("@GAP@", ""),
     _CLS.replace("@SIZE@", "h-7 min-w-7").replace("@GAP@", "gap-0.5 "), "button class")

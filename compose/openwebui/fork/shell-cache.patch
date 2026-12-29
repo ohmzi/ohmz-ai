@@ -1,6 +1,6 @@
 --- a/backend/open_webui/main.py
 +++ b/backend/open_webui/main.py
-@@ -311,19 +311,58 @@
+@@ -347,19 +347,58 @@
  
  
  class SPAStaticFiles(StaticFiles):

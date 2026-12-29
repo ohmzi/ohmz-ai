@@ -44,19 +44,19 @@ def main():
 
     print("--- the patch covers the files it claims to ---")
     files = re.findall(r"^--- a/(\S+)", text, re.M)
-    check("seven files", len(files) == 7, f"{len(files)}: {files}")
+    check("eight files", len(files) == 8, f"{len(files)}: {files}")
     check("includes ResponseMessage.svelte",
           any(f.endswith("Messages/ResponseMessage.svelte") for f in files), repr(files))
     check("includes Chat.svelte", any(f.endswith("chat/Chat.svelte") for f in files), repr(files))
 
     print("\n--- the mode is written onto the chat, not just the tab ---")
-    check("saveMode persists to the chat", "updateChatById(localStorage.token, id, { chat_mode: blob })"
+    check("saveMode persists to the chat", "updateChatById(getAccessToken(), id, { chat_mode: blob })"
           in added)
     check("...only when there is an id", re.search(r"if \(id\) \{\s*\n\+?\s*updateChatById", added)
           is not None, "no `if (id)` guard found")
     check("...as a partial object, so updated_at is not bumped",
           "chat_mode: blob" in added and "history" not in
-          added.split("updateChatById(localStorage.token, id")[1][:120],
+          added.split("updateChatById(getAccessToken(), id")[1][:120],
           "the write carries history/messages")
 
     print("\n--- the chat's own mode is read back ---")

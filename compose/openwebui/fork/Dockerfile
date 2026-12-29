@@ -18,7 +18,7 @@
 # ----------------
 # The frontend, plus EXACTLY ONE backend file. The patches are:
 #
-#   task-mode.patch    (gen/01-04, 06)  seven Svelte sources — the Internet/Code/Task/Notebook mode
+#   task-mode.patch    (gen/01-04, 06)  eight Svelte sources — the Internet/Code/Task/Notebook mode
 #                                   buttons, the per-chat mode memory, and the generation-stats button.
 #                                   Applied before `npm run build`; the result REPLACES /app/build.
 #   shell-cache.patch  (gen/05)     backend/open_webui/main.py — one class, SPAStaticFiles, which
@@ -53,14 +53,17 @@
 # describe ONE build and MUST move together — a mismatch makes the backend neither revision, and
 # the assertion after the second FROM is what turns that from a comment into a build failure.
 #
-# v0.13.3 (2026-11-08), rebased from 0.11.3 on 2026-11-10: 0.13 moved IntegrationsMenu into the "+"
+# v0.14.3, rebased from 0.13.3 on 2026-12-29: 0.14 rebuilt the home screen as movable tiles, restyled
+# the sign-in page and the sidebar, renamed the UI colours from gray-* to base-*, and moved the
+# session token out of localStorage. 01-04 and 06 were re-derived; 05 applied unchanged.
+# Before that, v0.13.3 (2026-11-08), rebased from 0.11.3 on 2026-11-10: 0.13 moved IntegrationsMenu into the "+"
 # menu, made the info button a fixed square and introduced dotted i18n keys — 01, 02, 04, 06 and
 # branding/i18n_brand.py were re-derived; 03 and 05 applied unchanged. History of the previous one:
 # v0.11.3 (2026-08-31). The jump from 0.10.2 is a REBASE, not a bump: 0.11 rewrote the composer
 # and the sidebar this patch edits (Chat.svelte +1608/-392, Sidebar.svelte substantially
 # rewritten), and added a fifth file to the patch — Placeholder.svelte, the landing-page composer
 # that 0.10.2 did not have. See fork/gen/README.md.
-ARG OWUI_REV=b0e6098e940942281d9c83f3529ea117287a3a22
+ARG OWUI_REV=dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5
 
 FROM node:22-alpine AS webbuild
 ARG OWUI_REV
@@ -94,8 +97,8 @@ ARG NODE_OPTIONS=--max-old-space-size=8192
 ENV NODE_OPTIONS=${NODE_OPTIONS}
 RUN npm ci && npm run build
 
-# The manifest INDEX digest of ghcr.io/open-webui/open-webui:v0.13.3-cuda. Read it back with:
-#   docker buildx imagetools inspect ghcr.io/open-webui/open-webui:v0.13.3-cuda
+# The manifest INDEX digest of ghcr.io/open-webui/open-webui:v0.14.3-cuda. Read it back with:
+#   docker buildx imagetools inspect ghcr.io/open-webui/open-webui:v0.14.3-cuda
 # — that prints the index digest on the `Digest:` line, which is the value to paste here.
 # (NOT `docker inspect <container> --format '{{.Image}}'`, which is the local config id and is not
 # resolvable from a registry. NOT the per-platform digest on the `Manifests:` lines either: those
@@ -104,7 +107,7 @@ RUN npm ci && npm run build
 # This SAME digest is the public instance's image — compose/public/docker-compose.yml. The two
 # must name one OWUI release, or the fork's frontend and the public backend disagree about API
 # shape. Move them together.
-FROM ghcr.io/open-webui/open-webui@sha256:e628bf3b9b3000b2dfe369454c44713c1e862a0f29fd9cf0866df8eb8404f747
+FROM ghcr.io/open-webui/open-webui@sha256:924550eec4aebffecfd00d25fe793365c96c414b4b4db0d121b201ef74a6ee6d
 # Re-declared: an ARG does not survive a FROM, and the label below and the assertion need it.
 ARG OWUI_REV
 
@@ -137,6 +140,9 @@ RUN set -eu; \
 # old code — the splash-screen hang intact and nothing to point at.
 COPY --from=webbuild /src/backend/open_webui/main.py /app/backend/open_webui/main.py
 RUN rm -f /app/backend/open_webui/__pycache__/main.cpython-*.pyc
+
+# filters/adaptive_memory.py imports pytz, which the stock image stopped shipping in 0.14.
+RUN pip install --no-cache-dir pytz==2026.2
 
 LABEL ai-stack.owui-rev="${OWUI_REV}" \
       ai-stack.shell-cache="no-cache on the SPA shell (SPAStaticFiles)"

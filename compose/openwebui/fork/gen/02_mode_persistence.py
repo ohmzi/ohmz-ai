@@ -197,23 +197,39 @@ ph = sub(ph,
 	};""",
     "onModeChange prop")
 ph = sub(ph,
-    """						{askUser}
-						{onWebSearchToggle}""",
-    """						{askUser}
-						onModeChange={handleModeChange}
-						{onWebSearchToggle}""",
+    # RE-DERIVED for 0.14.3: the landing page renders its composer from ONE `composer` snippet, shared
+    # by the home screen and folders, so this single forward covers both.
+    """		{askUser}
+		{onWebSearchToggle}""",
+    """		{askUser}
+		onModeChange={handleModeChange}
+		{onWebSearchToggle}""",
     "onModeChange forward")
 ph = sub(ph,
     # RE-DERIVED for 0.13.3: upstream resolves the fallback chain (model -> default, now
     # localised) into `selectedSuggestionPrompts` and passes that single name, so the pool takes
     # precedence over it instead of restating the chain.
-    """				<Suggestions suggestionPrompts={selectedSuggestionPrompts} inputValue={prompt} {onSelect} />""",
-    """				<Suggestions
-					suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}
-					inputValue={prompt}
-					{onSelect}
-				/>""",
+    """				fill
+				suggestionPrompts={selectedSuggestionPrompts}""",
+    """				fill
+				suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}""",
     "mode suggestions")
+# NEW for 0.14.3. Upstream's home screen now has an Activity list that takes the suggestions' place
+# as soon as the account has any recent chats, and shows nothing at all until it has loaded. Left
+# alone, the mode suggestions would never be seen by anyone who uses the app. The pool outranks it,
+# by the same rule upstream applies to a model's own suggestions.
+ph = sub(ph,
+    """	$: showActivity =
+		!modelSuggestionPrompts?.length &&""",
+    """	$: showActivity =
+		!suggestionList.length &&
+		!modelSuggestionPrompts?.length &&""",
+    "mode suggestions outrank activity")
+ph = sub(ph,
+    """	$: waitingForActivity = !modelSuggestionPrompts?.length && $activity === null;""",
+    """	$: waitingForActivity =
+		!suggestionList.length && !modelSuggestionPrompts?.length && $activity === null;""",
+    "mode suggestions do not wait for activity")
 # Guard the SHAPE, not just the presence, of the suggestion pools. Suggestions.svelte renders
 # `prompt.title[0]` / `prompt.title[1]`, and falls back to `prompt.content` plus the literal word
 # "Prompt" — so a pool written as plain strings renders as four chips reading "Prompt". That
@@ -230,17 +246,28 @@ assert ph.count("{ title: [") >= 42, (
 # browser: 5 in the DOM, 3 fully visible, scrollHeight 240 vs clientHeight 144. Nothing on screen
 # suggested the other two existed. Bumping both classes to `h-60` / `max-h-60` (240px) shows all
 # five. Changing the pool size again means revisiting these two numbers: they are a pair.
+#
+# RE-DERIVED for 0.14.3, which added a `fill` mode: on the home screen the list takes the height of
+# its TILE, and the fixed box remains only for callers that do not fill. So the two classes alone no
+# longer help, and the tile's default height is what has to hold five: 3 grid rows is 227px, 4 is
+# 306px. A size the user has dragged the tile to is stored as `h` and still wins.
 sg = load("Suggestions.svelte")
 sg = sub(sg,
-    """<div class="h-36 w-full">""",
-    """<div class="h-60 w-full">""",
+    """'min-h-0 flex-1' : 'h-36'} w-full">""",
+    """'min-h-0 flex-1' : 'h-60'} w-full">""",
     "suggestions height")
 sg = sub(sg,
-    # 0.13.3 split the opening tag over several lines; the class is now on its own.
-    '\t\t\tclass="max-h-36 overflow-auto scrollbar-none items-start {className}"',
-    '\t\t\tclass="max-h-60 overflow-auto scrollbar-none items-start {className}"',
+    "\t\t\t\t: 'max-h-36'} overflow-auto scrollbar-none items-start {className}",
+    "\t\t\t\t: 'max-h-60'} overflow-auto scrollbar-none items-start {className}",
     "suggestions max-height")
 EDITS.append(("src/lib/components/chat/Suggestions.svelte", "Suggestions.svelte", sg))
+hw = load("HomeWidgets.svelte")
+hw = sub(hw,
+    "\t\th: h ?? (id === HOME_ACTIVITY ? 3 : 2)",
+    "\t\t// ai-stack: 4, not 3 — five mode suggestions have to fit without a (hidden) scrollbar\n"
+    "\t\th: h ?? (id === HOME_ACTIVITY ? 4 : 2)",
+    "home tile fits five suggestions")
+EDITS.append(("src/lib/components/chat/Placeholder/HomeWidgets.svelte", "HomeWidgets.svelte", hw))
 EDITS.append(("src/lib/components/chat/Placeholder.svelte", "Placeholder.svelte", ph))
 
 # ---------------------------------------------------------------- Chat: remember the user's choice
@@ -263,14 +290,17 @@ ch = sub(ch,
 	// some unrelated chat opened later.
 	const MODE_HANDOFF_MS = 120000;
 
+	const modeBlob = () => ({
+		t: Date.now(),
+		selectedFilterIds,
+		webSearchEnabled,
+		codeInterpreterEnabled,
+		imageGenerationEnabled,
+		videoGenerationEnabled
+	});
+
 	const saveMode = (id: string | null = null) => {
-		const blob = {
-			t: Date.now(),
-			selectedFilterIds,
-			webSearchEnabled,
-			codeInterpreterEnabled,
-			imageGenerationEnabled
-		};
+		const blob = modeBlob();
 		try {
 			sessionStorage.setItem(MODE_KEY(id), JSON.stringify(blob));
 		} catch (e) {}
@@ -289,7 +319,7 @@ ch = sub(ch,
 		// it then. Fire-and-forget: a failed write costs the mode on the next reload, never the
 		// click. This still runs ONLY from the mode buttons' own callback — the rule above.
 		if (id) {
-			updateChatById(localStorage.token, id, { chat_mode: blob }).catch(() => {});
+			updateChatById(getAccessToken(), id, { chat_mode: blob }).catch(() => {});
 		}
 	};
 
@@ -304,13 +334,29 @@ ch = sub(ch,
 			webSearchEnabled = !!m.webSearchEnabled;
 			codeInterpreterEnabled = !!m.codeInterpreterEnabled;
 			imageGenerationEnabled = !!m.imageGenerationEnabled;
+			// Absent from modes saved before 0.14.3, which had no video: leave it alone then.
+			videoGenerationEnabled = m.videoGenerationEnabled ?? videoGenerationEnabled;
 			return true;
 		} catch (e) {
 			return false;
 		}
 	};
 
-	// True when a remembered mode was applied, i.e. the caller must NOT run setDefaults().
+	// A chat created in place, by sending from the landing page, keeps an empty chatIdProp for its
+	// whole life. So the pending mode is written into the chat as it is CREATED: part of the same
+	// request, which leaves no second write to race the reply that starts a moment later. Returns
+	// what to merge into the new chat; nothing when the user never touched a mode button.
+	const takePendingMode = () => {
+		try {
+			if (embedded || !sessionStorage.getItem(MODE_KEY(null))) return {};
+			sessionStorage.removeItem(MODE_KEY(null));
+			return { chat_mode: modeBlob() };
+		} catch (e) {
+			return {};
+		}
+	};
+
+	// True when a remembered mode was applied.
 	const restoreMode = (id: string | null = null) => {
 		try {
 			if (applyMode(sessionStorage.getItem(MODE_KEY(id)))) return true;
@@ -350,56 +396,61 @@ ch = sub(ch,
 
 # loadChat: the path that actually caused the reported reset.
 #
-# RE-DERIVED for 0.13.3. The draft restore moved out of navigateHandler into loadChat, and
-# upstream no longer chooses between "restore" and "defaults": it ALWAYS calls
-# `setDefaults(preserveSelections)`, which with `true` keeps whatever is currently selected and
-# with `false` overwrites it with the model's defaults. So the hunk applies the chat's own mode
-# when no draft restored, and then asks setDefaults to preserve it. The short-circuit is still
-# load-bearing: when a draft did restore, the draft's own mode is the legitimate one and
-# restoreMode must not run over it.
+# RE-DERIVED for 0.14.3. The model's defaults go on FIRST and the chat's own mode on top, and
+# setDefaults(true) then validates the result against what the model supports. The order matters:
+# setDefaults(true) treats any default missing from the current selection as deliberately
+# deselected, and a mode blob carries no tools or skills — so restoring the mode first, as the
+# 0.13.3 hunk did, silently switched off the model's default tools in every chat with a saved mode.
+#
+# It runs after upstream's agent-model block so that block still records a baseline without the
+# mode in it. When a draft did restore, the draft's own mode is the legitimate one and restoreMode
+# must not run over it.
 ch = sub(ch,
-    """\t\t\t\t\tif (signal.aborted) return;
-\t\t\t\t\tawait setDefaults(restored);""",
-    """\t\t\t\t\tif (signal.aborted) return;
-\t\t\t\t\t// ai-stack: only fall back to the model's defaults when this chat has no mode of
-\t\t\t\t\t// its own. Otherwise sending a message would silently reset it.
-\t\t\t\t\tconst modeRestored = !restored && restoreMode(chatIdProp);
-\t\t\t\t\tawait setDefaults(restored || modeRestored);""",
+    """\t\t\t\t\tloading = false;
+\t\t\t\t\tawait tick();
+\t\t\t\t\tif (signal.aborted) return;
+\t\t\t\t\t// Mounting the editor clears prompt, so apply the saved text afterward.""",
+    """\t\t\t\t\t// ai-stack: a chat with a mode of its own keeps it. Otherwise reopening the chat
+\t\t\t\t\t// would silently reset it to the model's defaults.
+\t\t\t\t\tif (!restored && restoreMode($chatId)) {
+\t\t\t\t\t\tawait setDefaults(true);
+\t\t\t\t\t\tif (signal.aborted) return;
+\t\t\t\t\t}
+\t\t\t\t\tloading = false;
+\t\t\t\t\tawait tick();
+\t\t\t\t\tif (signal.aborted) return;
+\t\t\t\t\t// Mounting the editor clears prompt, so apply the saved text afterward.""",
     "loadChat restore")
 
-# onMount init: same rule when a saved chat is opened directly.
+# A new chat. RE-DERIVED for 0.14.3: this used to sit in onMount's init(), which upstream now runs
+# for EMBEDDED chats only — there it would still apply cleanly and never execute. initNewChat is
+# where every ordinary new chat starts. (onMount's second hunk, restoring a saved chat's mode, is
+# gone for the same reason: loadChat above is the only path that opens one.)
 ch = sub(ch,
-    """\t\t\tif (!chatIdProp) {
-\t\t\t\tloading = false;
-\t\t\t\tawait tick();""",
-    """\t\t\tif (!chatIdProp) {
-\t\t\t\t// ai-stack: a brand-new chat starts from the model's defaults (Internet on), so a
-\t\t\t\t// mode left over from an earlier new chat must not be inherited here.
-\t\t\t\ttry {
-\t\t\t\t\tsessionStorage.removeItem(MODE_KEY(null));
-\t\t\t\t} catch (e) {}
-\t\t\t\tloading = false;
-\t\t\t\tawait tick();""",
+    """\t\tif (!preserveInput) prompt = '';
+\t\tfiles = [];""",
+    """\t\tif (!preserveInput) {
+\t\t\tprompt = '';
+\t\t\t// ai-stack: a brand-new chat starts from the model's defaults, so a mode left over
+\t\t\t// from an earlier new chat must not be inherited here.
+\t\t\ttry {
+\t\t\t\tsessionStorage.removeItem(MODE_KEY(null));
+\t\t\t} catch (e) {}
+\t\t}
+\t\tfiles = [];""",
     "new chat clears pending mode")
 
 ch = sub(ch,
-    """\t\t\t\tawait restoreChatInput(storageChatInput);
-\t\t\t}
-
-\t\t\tmessageInput?.focus({ preventScroll: true });
-\t\t};
-\t\tinit();""",
-    """\t\t\t\tawait restoreChatInput(storageChatInput);
-\t\t\t} else if (chatIdProp) {
-\t\t\t\t// ai-stack: opening a saved chat with no unsent draft — keep the mode it was left
-\t\t\t\t// in rather than resetting to the model's defaults.
-\t\t\t\trestoreMode(chatIdProp);
-\t\t\t}
-
-\t\t\tmessageInput?.focus({ preventScroll: true });
-\t\t};
-\t\tinit();""",
-    "onMount restore")
+    """\t\t\t\t\tfiles: chatFiles,
+\t\t\t\t\tmessages: createMessagesList(_history, _history.currentId),
+\t\t\t\t\ttags: [],
+\t\t\t\t\ttimestamp: Date.now()""",
+    """\t\t\t\t\tfiles: chatFiles,
+\t\t\t\t\t...takePendingMode(),
+\t\t\t\t\tmessages: createMessagesList(_history, _history.currentId),
+\t\t\t\t\ttags: [],
+\t\t\t\t\ttimestamp: Date.now()""",
+    "mode saved with the chat it created")
 
 # Wire the callback through to ALL THREE composer hosts, not the two 0.10.2 had. 0.11.3 added
 # the third by factoring the landing page out into <Placeholder> — see that file's edits above,
@@ -412,7 +463,8 @@ _n = ch.count("onWebSearchToggle={handleWebSearchToggle}")
 assert _n == 3, f"expected 3 composer hosts (2 MessageInput + 1 Placeholder), found {_n}"
 ch = ch.replace("onWebSearchToggle={handleWebSearchToggle}",
                 "onWebSearchToggle={handleWebSearchToggle}\n"
-                "\t\t\t\t\t\t\t\t\t\tonModeChange={() => saveMode(chatIdProp)}")
+                # $chatId once the chat is saved: one created in place never gets a chatIdProp.
+                "\t\t\t\t\t\t\t\t\t\tonModeChange={() => saveMode(isSavedChatId($chatId) ? $chatId : chatIdProp)}")
 
 EDITS.append(("src/lib/components/chat/Chat.svelte", "Chat.svelte", ch))
 

@@ -1,6 +1,6 @@
 --- a/src/lib/components/chat/MessageInput.svelte
 +++ b/src/lib/components/chat/MessageInput.svelte
-@@ -154,6 +154,9 @@
+@@ -166,6 +166,9 @@
  		if (input.isContentEditable) dispatch('typing', Boolean(input.textContent?.trim()));
  	};
  	export let onWebSearchToggle: Function = () => {};
@@ -10,7 +10,7 @@
  
  	export let createMessagePair: Function;
  	export let stopResponse: Function;
-@@ -1002,6 +1005,71 @@
+@@ -996,6 +999,71 @@
  		codeInterpreterEnabled = false;
  	}
  
@@ -75,20 +75,23 @@
 +	const MODE_ON =
 +		'text-sky-500 dark:text-sky-300 bg-sky-50 hover:bg-sky-100 dark:bg-sky-400/10 dark:hover:bg-sky-600/10 border border-sky-200/40 dark:border-sky-500/20';
 +	const MODE_OFF =
-+		'bg-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 border border-transparent';
++		'bg-transparent text-base-600 dark:text-base-300 hover:bg-base-50 dark:hover:bg-base-800 border border-transparent';
 +	const MODE_BASE =
 +		'shrink-0 px-2 py-[5px] flex gap-1.5 items-center text-xs rounded-full transition-colors duration-300 focus:outline-hidden';
 +
  	const scrollToBottom = () => {
  		const element = document.getElementById(messagesContainerId);
  		element?.scrollTo({
-@@ -2654,15 +2722,17 @@
+@@ -2758,7 +2826,7 @@
  
  										<!-- Retired menu label: keep its translation. {$i18n.t('Integrations')} -->
  										<svelte:fragment slot="integrations">
--											{#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
-+											{#if showImageGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}
+-											{#if showWebSearchButton || showImageGenerationButton || showVideoGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
++											{#if showImageGenerationButton || showVideoGenerationButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.filter((f) => !MODE_FILTER_IDS.includes(f.id)).length > 0)}
  												<IntegrationsMenu
+ 													divider={!showMachineMenuItem}
+ 													{selectedMachineId}
+@@ -2766,11 +2834,13 @@
  													bind:show={showInputMenu}
  													bind:tab={inputMenuTab}
  													selectedModels={selectedModelIds}
@@ -99,12 +102,13 @@
 +													)}
 +													showWebSearchButton={false}
  													{showImageGenerationButton}
+ 													{showVideoGenerationButton}
 -													{showCodeInterpreterButton}
 +													showCodeInterpreterButton={false}
+ 													{showSkillsButton}
  													bind:selectedToolIds
  													bind:selectedSkillIds
- 													bind:selectedFilterIds
-@@ -2713,6 +2783,101 @@
+@@ -2825,6 +2895,101 @@
  									use:fitControlLabels
  									class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none"
  								>
@@ -203,10 +207,10 @@
 +										</Tooltip>
 +									{/if}
 +
- 									{#if selectedModelIds.length === 1 && $models.find((m) => m.id === selectedModelIds[0])?.has_user_valves && ($_user?.role === 'admin' || ($_user?.permissions?.chat?.valves ?? true))}
- 										<div class="ml-1 flex gap-1.5 shrink-0">
+ 									{#if selectedModelIds.length === 1 && ($models ?? []).find((m) => m.id === selectedModelIds[0])?.has_user_valves && ($_user?.role === 'admin' || ($_user?.permissions?.chat?.valves ?? true))}
+ 										<div class="ms-1 flex gap-1.5 shrink-0">
  											<Tooltip content={$i18n.t('Valves')} placement="top">
-@@ -2782,7 +2947,7 @@
+@@ -2894,7 +3059,7 @@
  
  										{#each selectedFilterIds as filterId (filterId)}
  											{@const filter = toggleFilters.find((f) => f.id === filterId)}
@@ -215,7 +219,7 @@
  												<Tooltip
  													content={resolveLocalizedFunction(
  														filter,
-@@ -2851,7 +3016,7 @@
+@@ -2963,7 +3128,7 @@
  											{/if}
  										{/each}
  
@@ -224,7 +228,7 @@
  											<Tooltip content={$i18n.t('Web Search')} placement="top">
  												<button
  													aria-label={$i18n.t('Web Search')}
-@@ -2885,7 +3050,7 @@
+@@ -3022,7 +3187,7 @@
  											</Tooltip>
  										{/if}
  
@@ -235,25 +239,39 @@
  													aria-label={codeInterpreterEnabled
 --- a/src/lib/components/chat/Suggestions.svelte
 +++ b/src/lib/components/chat/Suggestions.svelte
-@@ -82,12 +82,12 @@
+@@ -82,14 +82,14 @@
  	{/if}
  </div>
  
--<div class="h-36 w-full">
-+<div class="h-60 w-full">
+-<div class="{fill ? 'min-h-0 flex-1' : 'h-36'} w-full">
++<div class="{fill ? 'min-h-0 flex-1' : 'h-60'} w-full">
  	{#if filteredPrompts.length > 0}
  		<div
  			role="list"
  			aria-labelledby="suggestions-heading"
--			class="max-h-36 overflow-auto scrollbar-none items-start {className}"
-+			class="max-h-60 overflow-auto scrollbar-none items-start {className}"
+ 			class="{fill
+ 				? 'max-h-full'
+-				: 'max-h-36'} overflow-auto scrollbar-none items-start {className}"
++				: 'max-h-60'} overflow-auto scrollbar-none items-start {className}"
  		>
  			{#each filteredPrompts as prompt, idx (prompt.id || `${prompt.content}-${idx}`)}
  				<div role="listitem" class="contents">
+--- a/src/lib/components/chat/Placeholder/HomeWidgets.svelte
++++ b/src/lib/components/chat/Placeholder/HomeWidgets.svelte
+@@ -77,7 +77,8 @@
+ 		analog,
+ 		month,
+ 		w: w ?? startingWidth(id),
+-		h: h ?? (id === HOME_ACTIVITY ? 3 : 2)
++		// ai-stack: 4, not 3 — five mode suggestions have to fit without a (hidden) scrollbar
++		h: h ?? (id === HOME_ACTIVITY ? 4 : 2)
+ 	});
+ 
+ 	let width = 0;
 --- a/src/lib/components/chat/Placeholder.svelte
 +++ b/src/lib/components/chat/Placeholder.svelte
-@@ -78,6 +78,142 @@
- 	export let onSelect = (e) => {};
+@@ -93,6 +93,142 @@
+ 	export let onTemporaryChange: ((value: boolean) => void) | null = null;
  	export let onChange = (e) => {};
  	export let onWebSearchToggle: Function = () => {};
 +	// ai-stack: forwarded straight through to MessageInput so a mode chosen on the landing page
@@ -395,65 +413,77 @@
  	export let messageQueue: { id: string; prompt: string; files: any[] }[] = [];
  	export let onQueueSendNow: (id: string) => void = () => {};
  	export let onQueueEdit: (id: string) => void = () => {};
-@@ -297,6 +433,7 @@
- 						{onQueueEdit}
- 						{onQueueDelete}
- 						{askUser}
-+						onModeChange={handleModeChange}
- 						{onWebSearchToggle}
- 						on:chatVariables
- 						on:submit={(e) => {
-@@ -315,7 +452,11 @@
- 	{:else}
- 		<div class="mx-auto max-w-2xl mt-2" in:fade={{ duration: 200, delay: 200 }}>
- 			<div class="mx-5">
--				<Suggestions suggestionPrompts={selectedSuggestionPrompts} inputValue={prompt} {onSelect} />
-+				<Suggestions
-+					suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}
-+					inputValue={prompt}
-+					{onSelect}
-+				/>
- 			</div>
- 		</div>
- 	{/if}
+@@ -146,10 +282,12 @@
+ 		resolveLocalizedModelPromptSuggestions(models[selectedModelIdx], $i18n.language);
+ 	// A filtered list stays even when empty, so its menu can clear the filter.
+ 	$: showActivity =
++		!suggestionList.length &&
+ 		!modelSuggestionPrompts?.length &&
+ 		(($activity?.length ?? 0) > 0 || !!($activityView.show || $activityView.actor));
+ 	// Until activity first loads, show neither rather than flash the defaults.
+-	$: waitingForActivity = !modelSuggestionPrompts?.length && $activity === null;
++	$: waitingForActivity =
++		!suggestionList.length && !modelSuggestionPrompts?.length && $activity === null;
+ 	$: selectedSuggestionPrompts =
+ 		modelSuggestionPrompts ??
+ 		resolveLocalizedPromptSuggestions(
+@@ -220,6 +358,7 @@
+ 		{onQueueEdit}
+ 		{onQueueDelete}
+ 		{askUser}
++		onModeChange={handleModeChange}
+ 		{onWebSearchToggle}
+ 		on:chatVariables
+ 		on:submit={(e) => {
+@@ -383,7 +522,7 @@
+ 			{/if}
+ 			<Suggestions
+ 				fill
+-				suggestionPrompts={selectedSuggestionPrompts}
++				suggestionPrompts={suggestionList.length ? suggestionList : selectedSuggestionPrompts}
+ 				inputValue={prompt}
+ 				{onSelect}
+ 			/>
 --- a/src/lib/components/chat/Chat.svelte
 +++ b/src/lib/components/chat/Chat.svelte
-@@ -2041,6 +2041,11 @@
+@@ -3595,7 +3595,14 @@
  
- 		const init = async () => {
- 			if (!chatIdProp) {
-+				// ai-stack: a brand-new chat starts from the model's defaults (Internet on), so a
-+				// mode left over from an earlier new chat must not be inherited here.
-+				try {
-+					sessionStorage.removeItem(MODE_KEY(null));
-+				} catch (e) {}
- 				loading = false;
- 				await tick();
- 			}
-@@ -2058,6 +2063,10 @@
- 				codeInterpreterEnabled = false;
- 
- 				await restoreChatInput(storageChatInput);
-+			} else if (chatIdProp) {
-+				// ai-stack: opening a saved chat with no unsent draft — keep the mode it was left
-+				// in rather than resetting to the model's defaults.
-+				restoreMode(chatIdProp);
- 			}
- 
- 			messageInput?.focus({ preventScroll: true });
-@@ -3182,7 +3191,10 @@
- 						sessionStorage.getItem(`chat-input${chatIdProp ? `-${chatIdProp}` : ''}`)
- 					);
- 					if (signal.aborted) return;
--					await setDefaults(restored);
-+					// ai-stack: only fall back to the model's defaults when this chat has no mode of
-+					// its own. Otherwise sending a message would silently reset it.
-+					const modeRestored = !restored && restoreMode(chatIdProp);
-+					await setDefaults(restored || modeRestored);
- 					if (signal.aborted) return;
+ 		const input = preserveInput ? { prompt, files, controls: getChatInputControls() } : null;
+ 		// resetInput() must stay last: the selected model's defaults override the draft's selection.
+-		if (!preserveInput) prompt = '';
++		if (!preserveInput) {
++			prompt = '';
++			// ai-stack: a brand-new chat starts from the model's defaults, so a mode left over
++			// from an earlier new chat must not be inherited here.
++			try {
++				sessionStorage.removeItem(MODE_KEY(null));
++			} catch (e) {}
++		}
+ 		files = [];
+ 		const chatInputPrompt =
+ 			!prompt && (await restoreChatInput(sessionStorage.getItem(getChatInputKey())))
+@@ -4038,6 +4045,12 @@
+ 							if (!signal.aborted) return setDefaults(true);
+ 						});
+ 					}
++					// ai-stack: a chat with a mode of its own keeps it. Otherwise reopening the chat
++					// would silently reset it to the model's defaults.
++					if (!restored && restoreMode($chatId)) {
++						await setDefaults(true);
++						if (signal.aborted) return;
++					}
  					loading = false;
  					await tick();
-@@ -5162,6 +5174,103 @@
+ 					if (signal.aborted) return;
+@@ -6333,6 +6346,7 @@
+ 					params: params,
+ 					history: _history,
+ 					files: chatFiles,
++					...takePendingMode(),
+ 					messages: createMessagesList(_history, _history.currentId),
+ 					tags: [],
+ 					timestamp: Date.now()
+@@ -6531,6 +6545,122 @@
  		initiateOAuthRedirect(tool);
  	};
  
@@ -472,14 +502,17 @@
 +	// some unrelated chat opened later.
 +	const MODE_HANDOFF_MS = 120000;
 +
++	const modeBlob = () => ({
++		t: Date.now(),
++		selectedFilterIds,
++		webSearchEnabled,
++		codeInterpreterEnabled,
++		imageGenerationEnabled,
++		videoGenerationEnabled
++	});
++
 +	const saveMode = (id: string | null = null) => {
-+		const blob = {
-+			t: Date.now(),
-+			selectedFilterIds,
-+			webSearchEnabled,
-+			codeInterpreterEnabled,
-+			imageGenerationEnabled
-+		};
++		const blob = modeBlob();
 +		try {
 +			sessionStorage.setItem(MODE_KEY(id), JSON.stringify(blob));
 +		} catch (e) {}
@@ -498,7 +531,7 @@
 +		// it then. Fire-and-forget: a failed write costs the mode on the next reload, never the
 +		// click. This still runs ONLY from the mode buttons' own callback — the rule above.
 +		if (id) {
-+			updateChatById(localStorage.token, id, { chat_mode: blob }).catch(() => {});
++			updateChatById(getAccessToken(), id, { chat_mode: blob }).catch(() => {});
 +		}
 +	};
 +
@@ -513,13 +546,29 @@
 +			webSearchEnabled = !!m.webSearchEnabled;
 +			codeInterpreterEnabled = !!m.codeInterpreterEnabled;
 +			imageGenerationEnabled = !!m.imageGenerationEnabled;
++			// Absent from modes saved before 0.14.3, which had no video: leave it alone then.
++			videoGenerationEnabled = m.videoGenerationEnabled ?? videoGenerationEnabled;
 +			return true;
 +		} catch (e) {
 +			return false;
 +		}
 +	};
 +
-+	// True when a remembered mode was applied, i.e. the caller must NOT run setDefaults().
++	// A chat created in place, by sending from the landing page, keeps an empty chatIdProp for its
++	// whole life. So the pending mode is written into the chat as it is CREATED: part of the same
++	// request, which leaves no second write to race the reply that starts a moment later. Returns
++	// what to merge into the new chat; nothing when the user never touched a mode button.
++	const takePendingMode = () => {
++		try {
++			if (embedded || !sessionStorage.getItem(MODE_KEY(null))) return {};
++			sessionStorage.removeItem(MODE_KEY(null));
++			return { chat_mode: modeBlob() };
++		} catch (e) {
++			return {};
++		}
++	};
++
++	// True when a remembered mode was applied.
 +	const restoreMode = (id: string | null = null) => {
 +		try {
 +			if (applyMode(sessionStorage.getItem(MODE_KEY(id)))) return true;
@@ -557,35 +606,35 @@
  	const clearDraft = async (chatId: string | null = null) => {
  		if (saveDraftTimeout) {
  			clearTimeout(saveDraftTimeout);
-@@ -5678,6 +5787,7 @@
+@@ -7178,6 +7308,7 @@
  											}
  										}}
  										onWebSearchToggle={handleWebSearchToggle}
-+										onModeChange={() => saveMode(chatIdProp)}
++										onModeChange={() => saveMode(isSavedChatId($chatId) ? $chatId : chatIdProp)}
  										on:chatVariables={() => {
  											showChatVariablesModal = true;
  										}}
-@@ -5779,6 +5889,7 @@
+@@ -7311,6 +7442,7 @@
  											}
  										}}
  										onWebSearchToggle={handleWebSearchToggle}
-+										onModeChange={() => saveMode(chatIdProp)}
++										onModeChange={() => saveMode(isSavedChatId($chatId) ? $chatId : chatIdProp)}
  										on:chatVariables={() => {
  											showChatVariablesModal = true;
  										}}
-@@ -5834,6 +5945,7 @@
+@@ -7386,6 +7518,7 @@
  									onQueueEdit={editQueuedMessage}
  									onQueueDelete={deleteQueuedMessage}
  									onWebSearchToggle={handleWebSearchToggle}
-+										onModeChange={() => saveMode(chatIdProp)}
++										onModeChange={() => saveMode(isSavedChatId($chatId) ? $chatId : chatIdProp)}
  									on:chatVariables={() => {
  										showChatVariablesModal = true;
  									}}
 --- a/src/lib/components/layout/Sidebar.svelte
 +++ b/src/lib/components/layout/Sidebar.svelte
-@@ -280,6 +280,14 @@
- 
- 	$: pinnedItems = $settings?.pinnedMenuItems ?? DEFAULT_PINNED_ITEMS;
+@@ -462,6 +462,14 @@
+ 		...savedPinnedItems
+ 	];
  
 +	// ai-stack: the channel background-task results are delivered to. Resolved by NAME from the
 +	// channel list the sidebar already loads, so this works on any install and renders nothing
@@ -597,18 +646,18 @@
 +
  	$: isMenuItemVisible = (id) => {
  		switch (id) {
- 			case 'notes':
-@@ -1485,6 +1493,43 @@
+ 			case 'library':
+@@ -1934,6 +1942,43 @@
  								{/if}
  							{/each}
  						</div>
 +
 +						<!-- ai-stack: alerts and run logs live in a channel; this is the way in -->
 +						{#if tasksChannel && $config?.features?.enable_channels && ($user?.role === 'admin' || ($user?.permissions?.features?.channels ?? true))}
-+							<div class="px-1 flex justify-center text-gray-700 dark:text-gray-300">
++							<div class="px-1 flex justify-center text-base-700 dark:text-base-300">
 +								<a
 +									id="sidebar-background-tasks-button"
-+									class="group grow flex items-center space-x-2 rounded-xl px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-900 transition outline-none"
++									class="group grow flex items-center space-x-2 rounded-xl h-7.5 px-2 hover:bg-base-100 dark:hover:bg-base-900 transition outline-none"
 +									href="/channels/{tasksChannel.id}"
 +									on:click={itemClickHandler}
 +									draggable="false"
@@ -621,7 +670,7 @@
 +											viewBox="0 0 24 24"
 +											stroke-width="1.5"
 +											stroke="currentColor"
-+											class="size-4"
++											class="size-3.75"
 +										>
 +											<path
 +												stroke-linecap="round"
@@ -641,10 +690,10 @@
 +						{/if}
  					</div>
  
- 					{#if $visiblePinnedModels.length > 0}
+ 					<div class="flex flex-col space-y-1.5" use:sortableSections>
 --- a/src/routes/auth/+page.svelte
 +++ b/src/routes/auth/+page.svelte
-@@ -39,6 +39,21 @@
+@@ -48,6 +48,21 @@
  
  	let mode = $config?.features.enable_ldap ? 'ldap' : 'signin';
  
@@ -666,18 +715,18 @@
  	let form = null;
  
  	let name = '';
-@@ -312,7 +327,7 @@
- 							id="auth-login-card"
- 							class=" sm:max-w-md my-auto sm:pb-10 w-full dark:text-gray-100"
- 						>
+@@ -298,7 +313,7 @@
+ 				{:else}
+ 					<div class="my-auto flex flex-col justify-center items-center">
+ 						<div id="auth-login-card" class="my-auto w-full sm:max-w-xs">
 -							{#if $config?.metadata?.auth_logo_position === 'center'}
 +							{#if ($config?.metadata?.auth_logo_position ?? 'center') === 'center'}
  								<div class="flex justify-center mb-6">
  									<!-- LICENSE covers this Open WebUI sign-in logo.
  									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-@@ -336,13 +351,17 @@
- 								<div class="mb-1">
- 									<div class=" text-2xl font-normal">
+@@ -322,13 +337,17 @@
+ 								<div>
+ 									<h1 class="text-base font-medium tracking-tight">
  										{#if $config?.onboarding ?? false}
 -											{$i18n.t(`Get started with {{WEBUI_NAME}}`, { WEBUI_NAME: $WEBUI_NAME })}
 +											{@const p = ohmzBrandSplit(`Get started with {{WEBUI_NAME}}`)}
@@ -695,37 +744,32 @@
 +											{@const p = ohmzBrandSplit(`Sign up to {{WEBUI_NAME}}`)}
 +											{p[0]}<span class="ohmz-wordmark">{$WEBUI_NAME}</span>{p[1] ?? ''}
  										{/if}
- 									</div>
+ 									</h1>
  
-@@ -520,6 +539,27 @@
- 								</div>
+@@ -450,6 +469,22 @@
+ 								{/if}
  							</form>
  
 +							{#if guestUrl}
-+								<div class="inline-flex items-center justify-center w-full">
-+									<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
-+									<span class="px-3 text-sm font-medium text-gray-900 dark:text-white bg-transparent"
-+										>{$i18n.t('or')}</span
-+									>
-+									<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
-+								</div>
-+
-+								<a
-+									id="auth-guest-button"
-+									href={guestUrl}
-+									class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
++								<div
++									class="my-4 flex items-center gap-3 text-[0.6875rem] text-base-600 dark:text-base-500"
 +								>
++									<hr class="flex-1 h-px border-0 bg-base-100/50 dark:bg-base-0/[0.04]" />
++									{$i18n.t('or')}
++									<hr class="flex-1 h-px border-0 bg-base-100/50 dark:bg-base-0/[0.04]" />
++								</div>
++								<a id="auth-guest-button" href={guestUrl} class={secondaryButtonClass}>
 +									{$i18n.t('Continue without an account')}
 +								</a>
-+								<div class="mt-2 text-xs text-center text-gray-500 dark:text-gray-400">
++								<div class="mt-2 text-[0.6875rem] text-center text-base-600 dark:text-base-400">
 +									{$i18n.t('Chat only — nothing is saved.')}
 +								</div>
 +							{/if}
 +
  							{#if Object.keys($config?.oauth?.providers ?? {}).length > 0}
- 								<div class="inline-flex items-center justify-center w-full">
- 									<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
-@@ -690,10 +730,10 @@
+ 								{#if $config?.features.enable_login_form || $config?.features.enable_ldap || form}
+ 									<div
+@@ -669,10 +704,10 @@
  			</div>
  		</div>
  
@@ -733,14 +777,14 @@
 +		{#if $config?.metadata?.auth_logo_position && $config?.metadata?.auth_logo_position !== 'center'}
  			<div
  				class="fixed top-0 m-10 z-50"
--				class:left-0={!$config?.metadata?.auth_logo_position}
-+				class:left-0={$config?.metadata?.auth_logo_position !== 'top-right'}
- 				class:right-0={$config?.metadata?.auth_logo_position === 'top-right'}
+-				class:start-0={!$config?.metadata?.auth_logo_position}
++				class:start-0={$config?.metadata?.auth_logo_position !== 'top-right'}
+ 				class:end-0={$config?.metadata?.auth_logo_position === 'top-right'}
  			>
  				<div class="flex space-x-2">
 --- a/src/lib/components/chat/Messages/ResponseMessage.svelte
 +++ b/src/lib/components/chat/Messages/ResponseMessage.svelte
-@@ -18,6 +18,30 @@
+@@ -17,6 +17,30 @@
  
  	const dispatch = createEventDispatcher();
  
@@ -771,7 +815,7 @@
  	import { createNewFeedback, getFeedbackById, updateFeedbackById } from '$lib/apis/evaluations';
  	import { getChatById } from '$lib/apis/chats';
  	import { generateTags } from '$lib/apis';
-@@ -1230,6 +1254,7 @@
+@@ -1303,6 +1327,7 @@
  								{/if}
  
  								{#if Object.keys(message.usage ?? {}).some((key) => key !== 'incomplete') && $visibleControls['chat.usage']}
@@ -779,7 +823,7 @@
  									{@const usage = JSON.stringify(message.usage, null, 2)
  										.replace(/"([^(")"]+)":/g, '$1:')
  										.slice(1, -1)
-@@ -1245,7 +1270,7 @@
+@@ -1318,7 +1343,7 @@
  										.join('\n')}
  									<span id="usage-{message.id}" hidden>{usage}</span>
  									<Tooltip
@@ -788,16 +832,16 @@
  										allowHTML={true}
  										placement="bottom"
  									>
-@@ -1254,7 +1279,7 @@
+@@ -1327,7 +1352,7 @@
  											aria-describedby="usage-{message.id}"
  											class=" {isLastMessage || ($settings?.highContrastMode ?? false)
  												? 'visible'
--												: 'hover-reveal'} inline-flex size-7 shrink-0 items-center justify-center p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition whitespace-pre-wrap"
-+												: 'hover-reveal'} inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 p-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg dark:hover:text-gray-400 hover:text-gray-600 transition whitespace-pre-wrap"
+-												: 'hover-reveal'} inline-flex size-7 shrink-0 items-center justify-center p-1.5 hover:bg-base-1000/5 dark:hover:bg-base-0/5 rounded-lg dark:hover:text-base-400 hover:text-base-600 transition whitespace-pre-wrap"
++												: 'hover-reveal'} inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 p-1.5 hover:bg-base-1000/5 dark:hover:bg-base-0/5 rounded-lg dark:hover:text-base-400 hover:text-base-600 transition whitespace-pre-wrap"
  											on:click={() => {
  												console.log(message);
  											}}
-@@ -1287,6 +1312,9 @@
+@@ -1360,6 +1385,9 @@
  													stroke-linejoin="round"
  												/>
  											</svg>

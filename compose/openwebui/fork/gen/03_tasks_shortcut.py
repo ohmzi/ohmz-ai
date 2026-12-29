@@ -29,8 +29,12 @@ def sub(old, new, why, count=1):
 
 # The channel to surface. Named, not id'd — see the module docstring.
 sub(
-    """	$: pinnedItems = $settings?.pinnedMenuItems ?? DEFAULT_PINNED_ITEMS;""",
-    """	$: pinnedItems = $settings?.pinnedMenuItems ?? DEFAULT_PINNED_ITEMS;
+    """		...['newChat', 'search'].filter((id) => !savedPinnedItems.includes(id)),
+		...savedPinnedItems
+	];""",
+    """		...['newChat', 'search'].filter((id) => !savedPinnedItems.includes(id)),
+		...savedPinnedItems
+	];
 
 	// ai-stack: the channel background-task results are delivered to. Resolved by NAME from the
 	// channel list the sidebar already loads, so this works on any install and renders nothing
@@ -50,6 +54,9 @@ sub(
 # and every sibling row was restyled — rounded-2xl -> rounded-xl, space-x-3 -> space-x-2,
 # py-2 -> py-1.5, icons at size-4 with stroke-width 1.5 rather than size-4.5 at 2.
 #
+# (0.14.3 again: rows are a fixed h-7.5, icons size-3.75, the greys are `base-*`, and what follows the
+# group is now the sortable section list.)
+#
 # So the markup below is not the 0.10.2 markup re-indented: it is that markup restated in the
 # sidebar's new idiom, which is what keeps it looking native instead of conspicuously larger and
 # misaligned next to New Chat / Search / Notes. The load-bearing parts are unchanged — the
@@ -59,16 +66,16 @@ old_close = """{/each}
 \t\t\t\t\t\t</div>
 \t\t\t\t\t</div>
 
-\t\t\t\t\t{#if $visiblePinnedModels.length > 0"""
+\t\t\t\t\t<div class="flex flex-col space-y-1.5" use:sortableSections>"""
 new_close = """{/each}
 \t\t\t\t\t\t</div>
 
 \t\t\t\t\t\t<!-- ai-stack: alerts and run logs live in a channel; this is the way in -->
 \t\t\t\t\t\t{#if tasksChannel && $config?.features?.enable_channels && ($user?.role === 'admin' || ($user?.permissions?.features?.channels ?? true))}
-\t\t\t\t\t\t\t<div class="px-1 flex justify-center text-gray-700 dark:text-gray-300">
+\t\t\t\t\t\t\t<div class="px-1 flex justify-center text-base-700 dark:text-base-300">
 \t\t\t\t\t\t\t\t<a
 \t\t\t\t\t\t\t\t\tid="sidebar-background-tasks-button"
-\t\t\t\t\t\t\t\t\tclass="group grow flex items-center space-x-2 rounded-xl px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-900 transition outline-none"
+\t\t\t\t\t\t\t\t\tclass="group grow flex items-center space-x-2 rounded-xl h-7.5 px-2 hover:bg-base-100 dark:hover:bg-base-900 transition outline-none"
 \t\t\t\t\t\t\t\t\thref="/channels/{tasksChannel.id}"
 \t\t\t\t\t\t\t\t\ton:click={itemClickHandler}
 \t\t\t\t\t\t\t\t\tdraggable="false"
@@ -81,7 +88,7 @@ new_close = """{/each}
 \t\t\t\t\t\t\t\t\t\t\tviewBox="0 0 24 24"
 \t\t\t\t\t\t\t\t\t\t\tstroke-width="1.5"
 \t\t\t\t\t\t\t\t\t\t\tstroke="currentColor"
-\t\t\t\t\t\t\t\t\t\t\tclass="size-4"
+\t\t\t\t\t\t\t\t\t\t\tclass="size-3.75"
 \t\t\t\t\t\t\t\t\t\t>
 \t\t\t\t\t\t\t\t\t\t\t<path
 \t\t\t\t\t\t\t\t\t\t\t\tstroke-linecap="round"
@@ -101,7 +108,7 @@ new_close = """{/each}
 \t\t\t\t\t\t{/if}
 \t\t\t\t\t</div>
 
-\t\t\t\t\t{#if $visiblePinnedModels.length > 0"""
+\t\t\t\t\t<div class="flex flex-col space-y-1.5" use:sortableSections>"""
 sub(old_close, new_close, "tasks shortcut markup")
 
 out = os.path.join(SC, "Sidebar.svelte.new")

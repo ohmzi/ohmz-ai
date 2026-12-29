@@ -38,7 +38,7 @@ services:
     # Deliberately NOT ohmz-ai/open-webui:task-mode: that fork's Internet/Code/Task buttons drive
     # web search, the code interpreter and the task_mode filter — all off or entirely absent here —
     # so on this instance they would be three controls that render and visibly do nothing.
-    image: ghcr.io/open-webui/open-webui@sha256:e628bf3b9b3000b2dfe369454c44713c1e862a0f29fd9cf0866df8eb8404f747
+    image: ghcr.io/open-webui/open-webui@sha256:924550eec4aebffecfd00d25fe793365c96c414b4b4db0d121b201ef74a6ee6d
     restart: unless-stopped
     networks:
       - owui-public
@@ -122,6 +122,18 @@ services:
       # outlives the browser tab — hides the sidebar's FOLDERS section (its own permission flag is
       # below; both are checked with AND, so either alone would do it, this is belt-and-braces).
       ENABLE_FOLDERS: "false"
+      # New in 0.14; several of these default to ON, so they are spelled out.
+      ENABLE_ARTIFACTS: "false"
+      ENABLE_CANVAS: "false"
+      ENABLE_TETHER: "false"
+      ENABLE_RUNTIMES: "false"
+      ENABLE_TASKS: "false"
+      ENABLE_TEAMS: "false"
+      ENABLE_VIDEO_GENERATION: "false"
+      ENABLE_AUTOMATION_WEBHOOKS: "false"
+      ENABLE_CALENDAR_CALDAV: "false"
+      ENABLE_CALENDAR_PUBLISHING: "false"
+      ENABLE_CALENDAR_SUBSCRIPTIONS: "false"
 
       # --- No task model is configured, so don't let anything try to invoke one -----------------
       # The private instance's own notes (docs/openwebui-config-snapshot.md) record that a task
@@ -164,6 +176,12 @@ services:
       USER_PERMISSIONS_FEATURES_CALENDAR: "false"
       USER_PERMISSIONS_FEATURES_API_KEYS: "false"
       USER_PERMISSIONS_FEATURES_FOLDERS: "false"
+      USER_PERMISSIONS_FEATURES_ARTIFACTS: "false"
+      USER_PERMISSIONS_FEATURES_CANVAS: "false"
+      USER_PERMISSIONS_FEATURES_SUBAGENTS: "false"
+      USER_PERMISSIONS_FEATURES_TEAMS: "false"
+      USER_PERMISSIONS_FEATURES_TETHER: "false"
+      USER_PERMISSIONS_FEATURES_VIDEO_GENERATION: "false"
       USER_PERMISSIONS_WORKSPACE_MODELS_ACCESS: "false"
       USER_PERMISSIONS_WORKSPACE_PROMPTS_ACCESS: "false"
       USER_PERMISSIONS_WORKSPACE_TOOLS_ACCESS: "false"

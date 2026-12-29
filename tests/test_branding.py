@@ -197,8 +197,8 @@ def verify_shell(stage):
     # The meta tag alone is not enough: the inline anti-FOUC script setAttribute()s theme-color
     # from its own hardcoded table a frame later, so a stock value surviving anywhere in the
     # shell means the branded one is overwritten on load.
-    check(f"{stage}: no stock theme-colour left in the shell", "#171717" not in html,
-          "'#171717' still present — the anti-FOUC script will overwrite the meta tag")
+    check(f"{stage}: no stock theme-colour left in the shell", "#121212" not in html,
+          "'#121212' still present — the anti-FOUC script will overwrite the meta tag")
 
     # --- the manifest: what actually names a home-screen shortcut ---
     link = re.search(r'<link rel="manifest" href="([^"]*)"', html)
@@ -402,13 +402,15 @@ def verify_copy(stage):
     # key and the stock wording renders — the exact state this was written to end.
     empty = re.findall(r'"((?:[^"\\]|\\.)*WebUI(?:[^"\\]|\\.)*)":""', body)
     empty += re.findall(r"'((?:[^'\\]|\\.)*WebUI(?:[^'\\]|\\.)*)':\"\"", body)
+    # Since 0.14 the stock value repeats the English text instead of being empty.
+    empty += re.findall(r'"[^"\\]+":"((?:[^"\\]|\\.)*WebUI(?:[^"\\]|\\.)*)"', body)
     check(f"{stage}: no 'WebUI' string is left to fall back to its key", not empty,
           f"{len(empty)} unbranded: {[k[:45] for k in empty[:4]]} — run branding/apply.sh")
 
     # The page that prompted this, spelled out: a rule that silently stopped matching would
     # still pass the count check above if the keys vanished too.
-    for want in ("Contact Admin for Ohmz AI Access",
-                 "To access Ohmz AI, please reach out to the administrator"):
+    # ("Contact Admin for WebUI Access" went with 0.14's rewrite of that page.)
+    for want in ("To access Ohmz AI, please reach out to the administrator",):
         check(f"{stage}: pending page says {want[:34]!r}...", want in body)
 
     # Each article rule, by the phrase it produces. A bare substitution would leave "To access
