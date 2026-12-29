@@ -20,6 +20,8 @@ DATA="${COMFYUI_DATA:-/volume1/docker/comfyui}"
 
 docker rm -f comfyui 2>/dev/null || true
 docker run -d --name comfyui --restart unless-stopped \
+  --security-opt no-new-privileges:true \
+  --cap-drop NET_RAW --cap-drop MKNOD --cap-drop AUDIT_WRITE --cap-drop SYS_CHROOT --cap-drop SETFCAP \
   --device nvidia.com/gpu=all \
   -e TORCHINDUCTOR_CACHE_DIR=/app/inductor_cache \
   -p 127.0.0.1:8188:8188 \

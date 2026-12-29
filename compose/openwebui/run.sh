@@ -48,6 +48,8 @@ fi
 docker rm -f open-webui 2>/dev/null || true
 
 docker run -d --name open-webui \
+  --security-opt no-new-privileges:true \
+  --cap-drop NET_RAW --cap-drop MKNOD --cap-drop AUDIT_WRITE --cap-drop SYS_CHROOT --cap-drop SETFCAP \
   --network host \
   --restart unless-stopped \
   --device nvidia.com/gpu=all \
