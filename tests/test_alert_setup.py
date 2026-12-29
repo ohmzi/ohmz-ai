@@ -62,9 +62,9 @@ def main():
     json.dump({"channels": ["sms", "email"], "sms_from": "relay@gmail.com",
                "sms_gateway": "msg.telus.com"}, open(profile, "w"))
 
-    mod = load("/home/ohmz/StudioProjects/ai-stack/pipes/live/auto_assistant.py", "aa",
+    mod = load("/home/ohmz/StudioProjects/ohmz-ai/pipes/live/auto_assistant.py", "aa",
                ALERT_CONTACTS=contacts, ALERT_PROFILE=profile)
-    at = load("/home/ohmz/StudioProjects/ai-stack/scripts/alert_transports.py", "at")
+    at = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/alert_transports.py", "at")
     p = mod.Pipe()
 
     print("--- alert intent is detected, ordinary tasks are not gated ---")

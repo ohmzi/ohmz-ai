@@ -339,7 +339,7 @@ against the 2.1.278 binary, not taken on trust.
 ## 8. Install
 
 ```bash
-cd ai-stack/harness/claude
+cd ohmz-ai/harness/claude
 ./install.sh
 ```
 

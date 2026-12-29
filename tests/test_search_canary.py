@@ -33,9 +33,9 @@ import threading
 import urllib.error
 import urllib.parse
 
-sys.path.insert(0, "/home/ohmz/StudioProjects/ai-stack/scripts")
+sys.path.insert(0, "/home/ohmz/StudioProjects/ohmz-ai/scripts")
 UNIT = os.path.expanduser("~/.config/systemd/user/search-canary.service")
-HERMES_SETTINGS = "/home/ohmz/StudioProjects/ai-stack/compose/searxng-hermes/settings.yml"
+HERMES_SETTINGS = "/home/ohmz/StudioProjects/ohmz-ai/compose/searxng-hermes/settings.yml"
 T = 1790709468.0          # 2026-09-29 15:17:48 EDT, the canary's last real DOWN
 RUN = 1800                # the 30-minute timer
 CHAT_ROSTER = ["wikipedia", "bing", "wikidata", "duckduckgo", "mojeek"]   # measured /config
@@ -56,7 +56,7 @@ def load(path, name):
     return m
 
 
-sc = load("/home/ohmz/StudioProjects/ai-stack/scripts/search_canary.py", "sc")
+sc = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/search_canary.py", "sc")
 ha = sc.ha
 
 

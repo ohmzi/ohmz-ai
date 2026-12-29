@@ -41,7 +41,7 @@ import urllib.error
 os.environ["TZ"] = "America/Toronto"
 time.tzset()
 
-SCRIPTS = "/home/ohmz/StudioProjects/ai-stack/scripts"
+SCRIPTS = "/home/ohmz/StudioProjects/ohmz-ai/scripts"
 sys.path.insert(0, SCRIPTS)
 JOB_FOOTER = "You are receiving this because a background task you scheduled"
 HOST = socket.gethostname()

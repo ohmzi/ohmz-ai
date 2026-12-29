@@ -80,12 +80,12 @@ def _escaped(mod):
     return out
 
 
-hd = _load("hd", "/home/ohmz/StudioProjects/ai-stack/scripts/hermes_delivery.py")
+hd = _load("hd", "/home/ohmz/StudioProjects/ohmz-ai/scripts/hermes_delivery.py")
 # A path constant added later would otherwise point live without anyone noticing. Refuse to run
 # rather than find out afterwards. alert_transports is loaded under a private name for the same
 # check, so the sys.modules lookup hd.send_alert/publish_profile rely on is left untouched.
 _leaks = {**_escaped(hd), **{f"alert_transports.{k}": v for k, v in _escaped(_load(
-    "_alert_transports_isolation_check", "/home/ohmz/StudioProjects/ai-stack/scripts/alert_transports.py")).items()}}
+    "_alert_transports_isolation_check", "/home/ohmz/StudioProjects/ohmz-ai/scripts/alert_transports.py")).items()}}
 if _leaks:
     print(f"REFUSING TO RUN: path constants escape the test sandbox {_ISO}:")
     for k, v in _leaks.items():

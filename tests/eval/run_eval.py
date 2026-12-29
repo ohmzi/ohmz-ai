@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repeatable evaluation suite for the ai-stack assistant.
+"""Repeatable evaluation suite for the ohmz-ai assistant.
 
 Scores two independent axes per case (the trajectory/outcome split that agent-evaluation practice
 recommends, because an agent can reach the right answer via the wrong path and still be fragile):

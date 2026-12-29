@@ -18,7 +18,7 @@ Usage:  python3 tests/test_coding_task_plugin.py
 """
 import importlib.util, os, sys
 
-PLUGIN = "/home/ohmz/StudioProjects/ai-stack/hermes/plugins/coding_task/__init__.py"
+PLUGIN = "/home/ohmz/StudioProjects/ohmz-ai/hermes/plugins/coding_task/__init__.py"
 
 results = []
 
@@ -83,9 +83,9 @@ def main():
         # The working directory: default root, then an allowlisted repo, then a refusal.
         check("defaults to the first allowlisted root",
               calls["kwargs"].get("cwd") == mod.CODING_TASK_ROOTS[0], repr(calls["kwargs"].get("cwd")))
-        mod._handle_coding_task({"task": "t", "repo": "/home/ohmz/StudioProjects/ai-stack"})
+        mod._handle_coding_task({"task": "t", "repo": "/home/ohmz/StudioProjects/ohmz-ai"})
         check("an allowlisted repo is used as cwd",
-              calls["kwargs"].get("cwd") == "/home/ohmz/StudioProjects/ai-stack", repr(calls["kwargs"].get("cwd")))
+              calls["kwargs"].get("cwd") == "/home/ohmz/StudioProjects/ohmz-ai", repr(calls["kwargs"].get("cwd")))
         calls.clear()
         mod.subprocess.run = refused_run
         out = mod._handle_coding_task({"task": "t", "repo": "/etc"})

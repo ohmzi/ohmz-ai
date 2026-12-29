@@ -456,7 +456,7 @@ that reads that value was never built into it, but the guard costs nothing and r
 possibility outright. A stock/unbranded build likewise renders nothing, same reasoning
 `03_tasks_shortcut.py` gives for resolving its sidebar channel by name instead of by id.
 
-Rebuilding after any change here: `docker build -t ai-stack/open-webui:task-mode
+Rebuilding after any change here: `docker build -t ohmz-ai/open-webui:task-mode
 compose/openwebui/fork/`, then `compose/openwebui/run.sh`, then `./branding/apply.sh`.
 
 ## Verification

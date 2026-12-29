@@ -120,7 +120,7 @@ def route_label(origin_code, dest_code, origin_name=None, dest_name=None):
 
     This script never resolves a code to a name itself — it has no city table of its own to keep
     in sync with the one the pipe already carries, and tracked.json stores only codes (FlightClaw
-    owns that file; ai-stack does not rewrite it). --origin-name/--dest-name are the pipe's own
+    owns that file; ohmz-ai does not rewrite it). --origin-name/--dest-name are the pipe's own
     resolved names, passed through as vetted flags at job-creation time.
     """
     return f"{origin_name or origin_code} → {dest_name or dest_code}"

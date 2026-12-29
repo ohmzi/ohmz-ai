@@ -172,7 +172,7 @@ Changing those requires container environment variables — and `open-webui` her
 means editing `compose/openwebui/run.sh` and re-running it — `docker rm -f open-webui` (`:45`) and
 the whole `docker run` (`:47-72`) are both inside the script, and it is idempotent. Nothing has to
 be recovered from `docker inspect`. Two things to know before you run it: the image on the last
-line is the **local frontend fork** `ai-stack/open-webui:task-mode`, not upstream, and the script
+line is the **local frontend fork** `ohmz-ai/open-webui:task-mode`, not upstream, and the script
 also generates/passes `secret.env` (see below). The parenthetical above stays true — run.sh is a
 plain `docker run`, so the container still carries no `com.docker.compose.*` labels.
 
@@ -183,7 +183,7 @@ Confirmed 2026-07-29: `env | grep -E "WEB_LOADER|PLAYWRIGHT"` returned nothing, 
 passes `-e WEB_LOADER_ENGINE=safe_web`, and the inline comment above it (`:66-67`) cites
 `openwebui-config-snapshot.md` as the reason. The env var and the DB row agree from that recreate
 onward; the running container was created by that script, since its image
-(`ai-stack/open-webui:task-mode`) is built and launched from nowhere else. The env inside the
+(`ohmz-ai/open-webui:task-mode`) is built and launched from nowhere else. The env inside the
 container was not re-measured for this update — the Docker socket was not reachable from where the
 check ran — so the claim rests on the script, not on a fresh `docker exec`. The `PLAYWRIGHT_*`,
 `web.loader.timeout`, firecrawl and external-web-loader vars appear nowhere in run.sh, so those

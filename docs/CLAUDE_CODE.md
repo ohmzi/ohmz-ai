@@ -130,7 +130,7 @@ and the one hook that guards destructive git. It is a separate harness with the 
 contract (repo is the source of truth, pieces symlinked out of it):
 
 ```bash
-cd ai-stack/harness/claude && ./install.sh
+cd ohmz-ai/harness/claude && ./install.sh
 ```
 
 Five projects are wired in: `mattpocock/skills` (the backbone — 25 skills covering
@@ -155,7 +155,7 @@ That last point is the one to remember before adding any MCP server here.
 ## Standing up a new machine
 
 ```bash
-git clone https://github.com/ohmzi/ai-stack && cd ai-stack
+git clone https://github.com/ohmzi/ohmz-ai && cd ohmz-ai
 
 # 1. the model tag the harness serves (needs the base tag already present)
 ollama create qwen38-coder:q4-128k -f harness/deepseek/models/qwen38-coder-128k.Modelfile

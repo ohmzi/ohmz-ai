@@ -33,7 +33,7 @@
 # The base is pinned BY DIGEST, not by the `cuda` tag: a floating tag would silently re-point this
 # build at a frontend the patch was never tested against. Moving it is a deliberate edit.
 #
-# Build:  docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/
+# Build:  docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/
 # Run:    compose/openwebui/run.sh   (which already points at that tag)
 #
 # AFTER AN UPSTREAM BUMP

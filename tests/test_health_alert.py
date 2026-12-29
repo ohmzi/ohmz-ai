@@ -30,8 +30,8 @@ import time
 os.environ["TZ"] = "America/Toronto"
 time.tzset()
 
-sys.path.insert(0, "/home/ohmz/StudioProjects/ai-stack/scripts")
-FIXTURE = "/home/ohmz/StudioProjects/ai-stack/tests/fixtures/search_canary_history.txt"
+sys.path.insert(0, "/home/ohmz/StudioProjects/ohmz-ai/scripts")
+FIXTURE = "/home/ohmz/StudioProjects/ohmz-ai/tests/fixtures/search_canary_history.txt"
 JOB_FOOTER = "You are receiving this because a background task you scheduled"
 WORDS = {"DOWN", "DEGRADED", "RECOVERED", "REMINDER", "FAILED"}
 
@@ -50,7 +50,7 @@ def load(path, name):
     return m
 
 
-ha = load("/home/ohmz/StudioProjects/ai-stack/scripts/health_alert.py", "ha")
+ha = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/health_alert.py", "ha")
 
 
 def _never(*a, **k):
@@ -639,7 +639,7 @@ def main():
         check(f"{name}: plain part is a full record", len(n.plain) > 200
               and n.plain.splitlines()[0].split(":")[0] in WORDS and "automated health check" in n.plain,
               n.plain[:80])
-    oe = load("/home/ohmz/StudioProjects/ai-stack/scripts/ohmz_email.py", "oe_t")
+    oe = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/ohmz_email.py", "oe_t")
     pills = {"down": ("Down", oe.RED), "degraded": ("Degraded", oe.AMBER_BRIGHT),
              "recovered": ("Recovered", oe.GREEN), "reminder": ("Reminder", oe.RED),
              "unit_failed": ("Failed", oe.RED), "watchdog_multi": ("Down", oe.RED)}
@@ -776,7 +776,7 @@ def main():
                                             facts=[("oom-kill", "result")], now=T).sms)
 
     print("--- send_report: pre-rendered bodies, partial success is success ---")
-    at = load("/home/ohmz/StudioProjects/ai-stack/scripts/alert_transports.py", "at_report")
+    at = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/alert_transports.py", "at_report")
     at.load_conf = lambda: {"ALERT_CHANNELS": "sms,email"}
     at.resolve = lambda h, c=None, k=None: ("to@test", "+15145579764")
     at.mail_domain_status = lambda addr, timeout=6: ("ok", "stubbed")

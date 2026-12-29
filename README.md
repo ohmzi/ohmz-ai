@@ -1,4 +1,4 @@
-# ai-stack
+# ohmz-ai
 
 A self-hosted [Open WebUI](https://github.com/open-webui/open-webui) deployment
 that does more than chat: it routes between local chat/image/video models,
@@ -20,7 +20,7 @@ a repeatable eval suite instead of vibes.
 
 **The pipes and filters need no fork** — they install from *Workspace → Functions* as database rows
 and run on the stock Python backend, which is what keeps them portable. The **frontend** is a
-different story: this host runs a local fork, `ai-stack/open-webui:task-mode`, that adds four
+different story: this host runs a local fork, `ohmz-ai/open-webui:task-mode`, that adds four
 mutually-exclusive mode buttons (Internet / Code / Task / Notebook) to the chat input and a Background-tasks
 shortcut to the sidebar. The rest of the backend and the CUDA layers come straight from a
 digest-pinned upstream image and are untouched, so the fork adds nothing the backend depends on.
@@ -648,13 +648,13 @@ Methodology and the current baseline: [docs/QA_TEST_PLAN.md](docs/QA_TEST_PLAN.m
 
 ## Requirements
 
-- Open WebUI — **not the official image directly**: `ai-stack/open-webui:task-mode`, built from
+- Open WebUI — **not the official image directly**: `ohmz-ai/open-webui:task-mode`, built from
   [`compose/openwebui/fork/`](compose/openwebui/fork/) (a frontend-only fork of a digest-pinned
   upstream image) and created by `compose/openwebui/run.sh`. With Ollama (`localhost:11434`) and
   ComfyUI (`localhost:8188`) reachable.
 
   ```bash
-  docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/
+  docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/
   compose/openwebui/run.sh          # idempotent; safe to re-run after an image pull
   ./branding/apply.sh               # both static dirs live inside the image, so re-run after any rebuild
   ```

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Nightly versioned backup of the ai-stack's irreplaceable state to the SandiskSSD.
+# Nightly versioned backup of the ohmz-ai's irreplaceable state to the SandiskSSD.
 #
 #   ./scripts/stack_backup.sh              # run one backup now
 #   systemctl --user start stack-backup    # same, via the unit (journal-logged)
@@ -214,7 +214,7 @@ done
 # and the watchdog ran an untracked scripts/health_alert.py. hermes's plugins/ are symlinks into
 # this repo, so a restore from this disk plus GitHub brought back a dangling coding_task and a
 # pre-fix gpuguard. Three files:
-#   ai-stack.bundle          every ref (git bundle --all): `git clone ai-stack.bundle ai-stack`
+#   ai-stack.bundle          every ref (git bundle --all): `git clone ai-stack.bundle ohmz-ai`
 #   ai-stack.worktree.diff   uncommitted changes to tracked files: `git apply` it on that clone
 #   ai-stack.untracked.tar   untracked files that are not gitignored: untar into the clone
 # The bundle is rebuilt only when a ref moved (its .refs file is the fingerprint); the other two

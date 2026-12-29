@@ -195,11 +195,11 @@ rm -rf "$T"
 4. Branding lives inside the container image, not the DB — re-run `branding/apply.sh` if the
    container was also recreated.
 5. If the checkout is gone too, rebuild it from `repo/` before starting hermes, because its
-   `plugins/` are symlinks into `/home/ohmz/StudioProjects/ai-stack` (the checkout moved there
-   from `/home/ohmz/ai-stack` on 2026-10-04; the host symlinks were retargeted in the same move):
-   `git clone $D/latest/repo/ai-stack.bundle /home/ohmz/StudioProjects/ai-stack`, then inside it
+   `plugins/` are symlinks into `/home/ohmz/StudioProjects/ohmz-ai` (named `ai-stack` until
+   2026-12-28; the host symlinks were retargeted in the same move):
+   `git clone $D/latest/repo/ai-stack.bundle /home/ohmz/StudioProjects/ohmz-ai`, then inside it
    `git apply $D/latest/repo/ai-stack.worktree.diff` and `tar -xf $D/latest/repo/ai-stack.untracked.tar`,
-   and point `origin` back at GitHub (`git remote set-url origin https://github.com/ohmzi/ai-stack.git`).
+   and point `origin` back at GitHub (`git remote set-url origin https://github.com/ohmzi/ohmz-ai.git`).
 
 ## Operations
 

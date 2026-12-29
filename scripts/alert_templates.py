@@ -645,7 +645,7 @@ def _footer_lines(payload):
 # reader's themes because the brand is dark-first and email offers no way to follow a client theme;
 # a dark email also survives dark-mode clients, which force-invert light ones.
 #
-# Values are copied from branding/ohmz.css, the same snapshot ohmz-cloud's tokens.css carries.
+# Values are copied from branding/ohmz.css, the same snapshot ohmz-family's tokens.css carries.
 # Every text/surface pair below was measured against WCAG AA (4.5:1 for normal text):
 # fg on panel 14.09, secondary on panel 9.60, amber on panel 6.49, on-amber on amber 6.46,
 # secondary on raise 9.04. --ohmz-muted (#8b857e) measures 4.50 on the panel — exactly on the
