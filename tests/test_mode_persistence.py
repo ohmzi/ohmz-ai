@@ -91,8 +91,12 @@ def main():
     check("the raw JSON dump is gone",
           "JSON.stringify(message.usage, null, 2)" not in added,
           "the v0.11 dump expression is still present")
+    # 0.13.3 reads it through the block's `_stats` binding instead of calling generationStats
+    # inline; either form renders the same lines, but the binding must then actually exist.
     check("the tooltip still renders something for every payload",
-          "generationStats(message.usage).lines.join" in added)
+          "generationStats(message.usage).lines.join" in added
+          or ("_stats.lines.join" in added
+              and "{@const _stats = generationStats(message.usage)}" in added))
 
     fails = sum(1 for r in results if not r)
     print(f"\n{len(results) - fails}/{len(results)} checks passed")

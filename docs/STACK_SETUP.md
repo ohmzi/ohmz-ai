@@ -7,7 +7,7 @@ image/video generators. Install them from *Workspace → Functions*, or with `sc
 
 **Nothing on this page needs a forked OpenWebUI.** Every pipe and filter below is a database row
 loaded by the stock backend, which is what makes them portable to any instance. Worth stating
-plainly because **this host does run a fork** — the image is `ai-stack/open-webui:task-mode`, and
+plainly because **this host does run a fork** — the image is `ohmz-ai/open-webui:task-mode`, and
 `compose/openwebui/fork/` rebuilds the *frontend* so the chat input carries four mutually-exclusive
 mode buttons (Internet / Code / Task / Notebook) and the sidebar gets a Background-tasks shortcut. The two facts
 are unrelated: the fork changes the browser, the pipes run on the Python backend, and setting
@@ -26,7 +26,7 @@ always the repo filename.
 |---|---|---|
 | `auto_assistant` | Assistant | One model that routes by intent: chat (with vision when an image is in play), automatic coder routing, a RedCraft image (create or edit), a Wan 2.2 video (text-to-video, image-to-video, or multi-shot), and standing background jobs through the local hermes agent. Manages GPU VRAM around every job. |
 | `image_krea` | *(hidden)* | RedCraft (Krea 2 base) text-to-image + Qwen-Image-Edit 2509 instruction editing, optional LoRA, local prompt-enhance, vision-QA correction. Hidden from the picker 2026-08-02; the function stays active. |
-| `photoreal` | Photoreal | Lustify SDXL uncensored text-to-image; edits — including text-only follow-ups on the previous picture — go through Qwen-Image-Edit via the shared `identity_edit` module, with an SDXL img2img fallback. |
+| `photoreal` | Photoreal | SNOFS (Krea 2 Turbo) uncensored text-to-image; edits — including text-only follow-ups on the previous picture — go through FireRed-Image-Edit 1.1 via the shared `identity_edit` module, with an uncensored img2img fallback. |
 | `animate_scail` | Animate | SCAIL-2 (Wan 2.1 14B GGUF) motion transfer: attach a full-body character image and name one of three built-in motions — dance, wave or walk. See [SCAIL_ANIMATE.md](SCAIL_ANIMATE.md). |
 | `flux_image` | *(disabled)* | FLUX.1-dev text-to-image pipe. Kept deployed for rollback; not selectable in the UI. |
 
@@ -54,7 +54,7 @@ shared code is therefore copied onto OpenWebUI's data mount and reached with a g
 `tests/test_deployed.py` fails if a deployed copy drifts from the repo.
 
 ## Requirements
-- OpenWebUI — this stack runs the **local fork image** `ai-stack/open-webui:task-mode`, built from
+- OpenWebUI — this stack runs the **local fork image** `ohmz-ai/open-webui:task-mode`, built from
   [`../compose/openwebui/fork/`](../compose/openwebui/fork/), not the official image; the Python
   backend and CUDA layers inside it are digest-pinned upstream, except for `main.py`, which the fork
   patches for the SPA shell's cache header. With Ollama
@@ -81,7 +81,7 @@ shared code is therefore copied onto OpenWebUI's data mount and reached with a g
   [MODELS.md](MODELS.md) — the single source of truth. Do not restate tags here; that is how this
   list went stale.
 - ComfyUI with the referenced checkpoints/GGUFs (RedCraft on a Krea 2 base, Wan 2.2 A14B,
-  Qwen-Image-Edit 2509, Lustify SDXL, SCAIL-2, …).
+  FireRed-Image-Edit 1.1, SNOFS, SCAIL-2, …).
 
 ## Standing it up
 Until 2026-08-08 this page's entire setup content was the Requirements list above plus "install them
@@ -91,7 +91,7 @@ of the models in the table above, because those models *are* the rows step 5 wri
 is transcribed from the code that performs it; README's Requirements block carries the same first
 three commands, and this is the ordered form with the traps attached.
 
-1. **Build the fork image** — `docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/`.
+1. **Build the fork image** — `docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/`.
    Details and the bump rules: [The frontend fork](#the-frontend-fork).
 2. **Create the container** — `compose/openwebui/run.sh`. Idempotent, safe to re-run after an image
    pull; it `docker rm -f`s the old one first. It exists because until 2026-08-01 the container had
@@ -131,9 +131,9 @@ Operator-critical, and until 2026-08-08 written down nowhere but code comments.
 
 | | |
 |---|---|
-| Image tag | `ai-stack/open-webui:task-mode` — what `compose/openwebui/run.sh` ends its `docker run` with |
-| Pinned to | Open WebUI **v0.11.3** (`OWUI_REV=2a960a59…`), base digest `sha256:f27666b8…` (`v0.11.3-cuda`). Bumped from 0.10.2 on 2026-09-17. |
-| Build | `docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/`, then `compose/openwebui/run.sh` (which already points at that tag) |
+| Image tag | `ohmz-ai/open-webui:task-mode` — what `compose/openwebui/run.sh` ends its `docker run` with |
+| Pinned to | Open WebUI **v0.13.3** (`OWUI_REV=b0e6098e…`), base digest `sha256:e628bf3b…` (`v0.13.3-cuda`). Bumped from 0.11.3 on 2026-11-10 (from 0.10.2 on 2026-09-17). |
+| Build | `docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/`, then `compose/openwebui/run.sh` (which already points at that tag) |
 | What is rebuilt | The frontend, **plus exactly one backend file**. `compose/openwebui/fork/Dockerfile` clones open-webui at `OWUI_REV`, `git apply --verbose`s `task-mode.patch` and `shell-cache.patch`, runs `npm ci && npm run build` in `node:22-alpine`, then COPYs `/src/build` **and `backend/open_webui/main.py`** onto a base pinned **by digest** rather than by the `cuda` tag. The rest of the backend, the CUDA layers and every dependency stay byte-identical upstream. |
 | What it adds | Four mutually-exclusive mode buttons in the chat input (Internet / Code / Task / Notebook), a sidebar Background-tasks shortcut that resolves the delivery channel by name (`background-tasks`), and `Cache-Control: no-cache` on the SPA shell (the splash-screen hang — see below). |
 | The two patches | `task-mode.patch` (**seven** upstream files: `MessageInput`, `Suggestions`, `Placeholder`, `Chat`, `Sidebar`, `auth/+page`, `Messages/ResponseMessage`) is applied before the build and the result replaces `/app/build`. `shell-cache.patch` (one file, `backend/open_webui/main.py`) is layered over the base image's copy. They are separate artifacts on purpose — different concerns, applied at different points, and a conflict in one should name the artifact to re-derive. See `gen/05_shell_cache.py`. |

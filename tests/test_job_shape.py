@@ -32,7 +32,7 @@ Usage:  python3 tests/test_job_shape.py [pipe_path]
 import importlib.util
 import sys
 
-PIPE = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ai-stack/pipes/live/auto_assistant.py"
+PIPE = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ohmz-ai/pipes/live/auto_assistant.py"
 spec = importlib.util.spec_from_file_location("aa_shape", PIPE)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
@@ -67,7 +67,7 @@ REAL = {"id": "4df0ab5bed14", "name": "Toronto-Astana Flight Tracker",
 # What rule 5d-ii is supposed to produce instead. Its whole contract is "add nothing".
 VETTED = {"id": "52f821a8d3a2", "name": "YTO-YVR Flight Price Watch ($1000)", "deliver": "local",
           "prompt": ("Run this terminal command and print its output verbatim as your entire "
-                     "response. Add nothing.\npython3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py "
+                     "response. Add nothing.\npython3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py "
                      "--url 'https://example.com/x' --state 'yto_yvr' --below 1000 "
                      "--alert-to ohmz --kind fare --monitor 'YTO-YVR' --schedule 'every 15m'")}
 
@@ -253,7 +253,7 @@ print("--- a stored command argparse will reject (job e6df1739a275, 2026-08-09) 
 # defines no positional arguments, so argparse exits 2 before the script checks anything: every
 # run fails, with no LOG line, for a reason none of the other three checks looks at.
 LIVE = ("Run this terminal command and print its output verbatim as your entire response. Add "
-        "nothing.\n\npython3 /home/ohmz/StudioProjects/ai-stack/scripts/price_search.py --query 'Toronto "
+        "nothing.\n\npython3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_search.py --query 'Toronto "
         "Vancouver flights October November 2026 roundtrip' --state yto_yvr_oct_nov2026 --below "
         "1000 --alert-to ohmzaiowui --kind fare --monitor YTO\u2192YVR fare watch --schedule "
         "'every 1d' --unit CAD")
@@ -281,7 +281,7 @@ check("an --flag=value form is understood",
 # The boundary: repair only where the reading is forced. Strays after an unknown flag could belong
 # anywhere, so they are reported for the user to cancel rather than re-joined by guess.
 odd = {"id": "y", "deliver": "local",
-       "prompt": "python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url https://x --weird a b"}
+       "prompt": "python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url https://x --weird a b"}
 _pa, _fx, _st = P._job_patch(odd, "u")
 check("strays after an UNKNOWN flag are reported, never re-joined",
       [d[0] for d in _st] == ["argv"] and not _fx, (_fx, _st))
@@ -297,7 +297,7 @@ print("--- a page address the scheduled run's guard refuses is reported, never r
 HDR = ("Run this terminal command with the terminal tool's timeout set to 300 (timeout=300) and "
        "print its output verbatim as your entire response. Add nothing.\n")
 short = {"id": "5h0r7ened001", "deliver": "local",
-         "prompt": HDR + "python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url "
+         "prompt": HDR + "python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url "
                          "'https://bit.ly/3XyZabc' --state 'rtx' --below 50 --alert-to ohmz "
                          "--kind price_drop --monitor 'RTX watch' --schedule 'every 6h'"}
 check("a vetted command on a bit.ly link is a url defect", codes(short) == ["url"], codes(short))

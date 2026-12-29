@@ -31,7 +31,7 @@ Usage:  python3 tests/test_brief_guard.py [pipe_path]
 """
 import importlib.util, json, os, re, shutil, subprocess, sys
 
-PIPE_PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ai-stack/pipes/live/auto_assistant.py"
+PIPE_PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ohmz-ai/pipes/live/auto_assistant.py"
 spec = importlib.util.spec_from_file_location("aa_guard", PIPE_PATH)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
@@ -140,14 +140,14 @@ CONTROLS = {
     # 2026-09-30); the brief says so in rules 3/5d, and _job_defects flags it after creation.
     "curl a bit.ly link": "curl -sL --max-time 60 'https://bit.ly/3XyZabc' | grep -oE "
                           "'[0-9][0-9,]*\\.[0-9]{2}' | head -n 5",
-    "price_watch on a bit.ly link": "python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url "
+    "price_watch on a bit.ly link": "python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url "
                                     "'https://bit.ly/3XyZabc' --state 'x' --below 50 --alert-to "
                                     "ohmz --kind price_drop --monitor 'x' --schedule 'every 6h'",
 }
 
 
 def url_cmd(url):
-    return (f"python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url '{url}' --state 'x' "
+    return (f"python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url '{url}' --state 'x' "
             f"--below 50 --alert-to ohmz --kind price_drop --monitor 'x' --schedule 'every 6h'")
 
 

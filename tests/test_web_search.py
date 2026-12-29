@@ -38,9 +38,9 @@ import urllib.parse
 
 results = []
 
-HERMES_SETTINGS = "/home/ohmz/StudioProjects/ai-stack/compose/searxng-hermes/settings.yml"
-CHAT_SETTINGS = "/home/ohmz/StudioProjects/ai-stack/compose/searxng/settings.yml"
-COMPOSE = "/home/ohmz/StudioProjects/ai-stack/compose/docker-compose.yml"
+HERMES_SETTINGS = "/home/ohmz/StudioProjects/ohmz-ai/compose/searxng-hermes/settings.yml"
+CHAT_SETTINGS = "/home/ohmz/StudioProjects/ohmz-ai/compose/searxng/settings.yml"
+COMPOSE = "/home/ohmz/StudioProjects/ohmz-ai/compose/docker-compose.yml"
 # The chat instance's roster is the one OpenWebUI depends on, and a regression there is INVISIBLE:
 # the model answers from training data and still looks grounded. This pin makes touching that file
 # a deliberate act with a diff to review, rather than a side effect of working on monitors.
@@ -76,8 +76,8 @@ def row(url, score=1.0, engines=("bing",), positions=(1,), title="t", content=""
 
 
 def main():
-    ws = load("/home/ohmz/StudioProjects/ai-stack/scripts/web_search.py", "ws")
-    pw = load("/home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py", "pw")
+    ws = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/web_search.py", "ws")
+    pw = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py", "pw")
     pw.STATE_DIR = tempfile.mkdtemp()
 
     calls = []
@@ -105,7 +105,7 @@ def main():
           set(q) == {"q", "format"}, sorted(q))
     for banned in ("engines", "categories", "pageno", "safesearch", "time_range", "language"):
         check(f"...specifically no {banned}=", banned not in q)
-    src = open("/home/ohmz/StudioProjects/ai-stack/scripts/web_search.py").read()
+    src = open("/home/ohmz/StudioProjects/ohmz-ai/scripts/web_search.py").read()
     check("the default instance is the hermes one, not chat's",
           ws.SEARXNG.endswith(":8889"), ws.SEARXNG)
     default_line = [ln for ln in src.splitlines() if ln.startswith("SEARXNG =")][0]

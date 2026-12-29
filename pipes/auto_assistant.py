@@ -2355,7 +2355,7 @@ class Pipe:
         return ("Run this terminal command with the terminal tool's timeout set to 300 "
                 "(timeout=300) and print its output verbatim as your entire response. "
                 "Add nothing.\n"
-                + "python3 /home/ohmz/StudioProjects/ai-stack/scripts/flightclaw_watch.py "
+                + "python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/flightclaw_watch.py "
                 + " ".join(shlex.quote(a) for a in args))
 
     async def _fc_make_watch(self, s, cid, handle="user"):
@@ -5024,7 +5024,7 @@ class Pipe:
         "This host ships a tested extractor; make the job's prompt exactly:\n"
         "    Run this terminal command with the terminal tool's timeout set to 300 (timeout=300) "
         "and print its output verbatim as your entire response. Add nothing.\n"
-        "    python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url '<URL>' --state '<short_name>' --below <N> --alert-to <username> --kind <kind> --monitor '<job name>' --schedule '<schedule>'\n"
+        "    python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url '<URL>' --state '<short_name>' --below <N> --alert-to <username> --kind <kind> --monitor '<job name>' --schedule '<schedule>'\n"
         "The script fetches, extracts, names the item from the page's own title, compares against "
         "saved state and prints the alert lines itself, so the run cannot invent a number. <URL> "
         "must be the full page address: a shortened link (bit.ly, tinyurl.com, t.co, goo.gl, "
@@ -5048,7 +5048,7 @@ class Pipe:
         "job's prompt exactly:\n"
         "    Run this terminal command with the terminal tool's timeout set to 300 (timeout=300) "
         "and print its output verbatim as your entire response. Add nothing.\n"
-        "    python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_search.py --query '<item words>' --state '<short_name>' --below <N> --alert-to <username> --kind <kind> --monitor '<job name>' --schedule '<schedule>'\n"
+        "    python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_search.py --query '<item words>' --state '<short_name>' --below <N> --alert-to <username> --kind <kind> --monitor '<job name>' --schedule '<schedule>'\n"
         "It searches once, picks the best product page, remembers it, and from then on behaves "
         "exactly like price_watch.py — same flags: --above for a rise, "
         "--unit only when the user named a currency, --require-confidence to refuse "
@@ -5066,7 +5066,7 @@ class Pipe:
         "price threshold. Make the job's prompt exactly:\n"
         "    Run this terminal command with the terminal tool's timeout set to 300 (timeout=300) "
         "and print its output verbatim as your entire response. Add nothing.\n"
-        "    python3 /home/ohmz/StudioProjects/ai-stack/scripts/price_watch.py --url '<URL>' --state '<short_name>' --mode stock --kind <kind> --alert-to <username> --monitor '<job name>' --schedule '<schedule>'\n"
+        "    python3 /home/ohmz/StudioProjects/ohmz-ai/scripts/price_watch.py --url '<URL>' --state '<short_name>' --mode stock --kind <kind> --alert-to <username> --monitor '<job name>' --schedule '<schedule>'\n"
         "<URL> follows rule 5d: never a shortened link, an xn-- domain or a raw IP address. "
         "--mode stock is REQUIRED here. Without it the run compares a PRICE against a threshold and "
         "a back-in-stock watch never fires. --kind is one of back_in_stock, out_of_stock, "

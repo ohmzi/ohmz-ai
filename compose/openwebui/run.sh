@@ -27,7 +27,7 @@
 # main.py, so the SPA shell is served with Cache-Control: no-cache (the splash-screen hang — see
 # fork/gen/05_shell_cache.py). The rest of the Python backend and the CUDA layers come straight from
 # a digest-pinned upstream image and are untouched.
-# Build it with:  docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/
+# Build it with:  docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/
 # To go back to stock, put the digest from that Dockerfile's FROM line here instead — the fork adds
 # nothing the backend DEPENDS on, so every pipe and filter keeps working. It is not free, though:
 # reverting also drops the shell's no-cache header and brings the splash-screen hang back.
@@ -83,7 +83,7 @@ docker run -d --name open-webui \
   `# --network host, so 127.0.0.1:4567 is itself) — the alternative is a second copy of the manifest` \
   `# to keep in sync, and two copies of one manifest is how they drift.` \
   -e EXTERNAL_PWA_MANIFEST_URL=http://127.0.0.1:4567/static/site.webmanifest \
-  ai-stack/open-webui:task-mode
+  ohmz-ai/open-webui:task-mode
 
 echo -n "waiting for open-webui"
 until curl -sf http://127.0.0.1:4567/health >/dev/null 2>&1; do echo -n .; sleep 3; done

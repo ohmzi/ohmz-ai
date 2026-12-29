@@ -28,7 +28,7 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, "/home/ohmz/StudioProjects/ai-stack/scripts")
+sys.path.insert(0, "/home/ohmz/StudioProjects/ohmz-ai/scripts")
 # The real module with its senders replaced: the engine renders through its sms_body and
 # alert_subject, so the old stand-in module with only send_alert no longer loads the watchdog.
 import alert_transports  # noqa: E402
@@ -46,7 +46,7 @@ alert_transports.send_report = lambda handle, sms, subject, plain, **kw: (
 alert_transports.load_conf = lambda: {"ALERT_CHANNELS": "sms,email"}   # never the live config
 alert_transports.resolve = lambda handle, conf=None, contacts=None: ("to@test", "+15145550100")
 
-spec = importlib.util.spec_from_file_location("wd", "/home/ohmz/StudioProjects/ai-stack/scripts/stack_watchdog.py")
+spec = importlib.util.spec_from_file_location("wd", "/home/ohmz/StudioProjects/ohmz-ai/scripts/stack_watchdog.py")
 wd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wd)
 _TMP = tempfile.TemporaryDirectory(prefix="wd-")

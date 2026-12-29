@@ -42,7 +42,7 @@ def norm(s):
 
 
 def main():
-    oe = load("/home/ohmz/StudioProjects/ai-stack/scripts/ohmz_email.py", "oe")
+    oe = load("/home/ohmz/StudioProjects/ohmz-ai/scripts/ohmz_email.py", "oe")
 
     print("--- tokens are the backup report's, value for value ---")
     names = ("CANVAS", "PANEL", "RAISE", "HOVER", "LINE", "LINE_SOFT", "TEXT", "SECONDARY",
@@ -69,7 +69,7 @@ def main():
 
     if b:
         print("--- the load-bearing blocks render the backup report's markup ---")
-        st = {"result": "ok", "job": "ai-stack", "host": "ohmz-homelab",
+        st = {"result": "ok", "job": "ohmz-ai", "host": "ohmz-homelab",
               "finished": "2026-09-29 03:12", "files_summary": "412 files", "duration_seconds": 100}
         h = norm(b.render(st, "/var/log/backup.log"))
         check("masthead('Backups') is the backup masthead",

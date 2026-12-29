@@ -35,10 +35,10 @@ services:
     # together on an upstream bump, or the private fork's frontend and this backend disagree about
     # what API shape to expect.
     #
-    # Deliberately NOT ai-stack/open-webui:task-mode: that fork's Internet/Code/Task buttons drive
+    # Deliberately NOT ohmz-ai/open-webui:task-mode: that fork's Internet/Code/Task buttons drive
     # web search, the code interpreter and the task_mode filter — all off or entirely absent here —
     # so on this instance they would be three controls that render and visibly do nothing.
-    image: ghcr.io/open-webui/open-webui@sha256:f27666b889001e1d2c639ca4af527aad6e466bd1a1ac70cae5ce13dfe35ebae6
+    image: ghcr.io/open-webui/open-webui@sha256:e628bf3b9b3000b2dfe369454c44713c1e862a0f29fd9cf0866df8eb8404f747
     restart: unless-stopped
     networks:
       - owui-public

@@ -1,6 +1,6 @@
 [Unit]
 Description=deepseek-router (Anthropic API router: DeepSeek cloud + local Ollama)
-Documentation=file:%h/ai-stack/harness/deepseek/README.md
+Documentation=file:%h/StudioProjects/ohmz-ai/harness/deepseek/README.md
 # The relay is useless without its local upstream, and it reads the Ollama-backed
 # provider on every request. Ordered after Ollama so a cold boot does not race it.
 After=network-online.target ollama.service

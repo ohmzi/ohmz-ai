@@ -327,8 +327,8 @@ launcher reads `router.json` with it), `curl`, `claude` on `PATH`, and Ollama. O
 what this was built and measured against.
 
 ```bash
-git clone <this repo> ai-stack
-cd ai-stack/harness/deepseek
+git clone <this repo> ohmz-ai
+cd ohmz-ai/harness/deepseek
 ./install.sh
 ```
 
@@ -390,7 +390,7 @@ this repo, so a machine mounting this harness must reproduce it or import the fi
 ```bash
 ollama pull qwen3.8:27b-q4_K_M          # the official Q4_K_M build the base tag derives from
 ollama create qwen38-coder:q4 -f <the single-FROM Modelfile described above>
-cd ai-stack/harness/deepseek
+cd ohmz-ai/harness/deepseek
 ollama create qwen38-coder:q4-128k -f models/qwen38-coder-128k.Modelfile
 ```
 

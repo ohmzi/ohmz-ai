@@ -102,6 +102,20 @@ KEY_PATTERNS = [
     ("'", re.compile(r"'((?:[^'\\]|\\.)*WebUI(?:[^'\\]|\\.)*)':(" + _JS_STR + ")")),
 ]
 
+# The SECOND shape, new in 0.13 (2026-11-10). Part of the admin/settings copy moved to dotted
+# identifier keys that ship WITH their English text as the value:
+#
+#     "settings.admin.audio.ttsModel.description":"Open WebUI uses SpeechT5 and ..."
+#
+# so "WebUI" is in the value and the key is not text at all. Branding is the same brand() over the
+# value. The key is restricted to identifier characters and must not itself contain "WebUI", so no
+# occurrence can be counted by both this and KEY_PATTERNS — the matched == occurrences check below
+# depends on that.
+#
+# --revert cannot restore these: once branded the value no longer says "WebUI", and the stock text
+# is not kept anywhere. Recreating the container restores them, as it does everything in branding/.
+VALUE_PATTERN = re.compile(r'"((?:(?!WebUI)[A-Za-z0-9_.\-])+)":(' + _JS_STR + ")")
+
 
 def decode_key(raw, quote):
     """The literal text of a key, from the source between its quotes."""
@@ -184,6 +198,24 @@ def main():
     for quote, pat in KEY_PATTERNS:
         matched += len(pat.findall(patched))
         patched = pat.sub(make_rewriter(quote), patched)
+
+    # Value-form keys (see VALUE_PATTERN). Counted per "WebUI" occurrence in the value, since one
+    # value can carry several. Not touched by --revert: a branded value has nothing left to match.
+    def rewrite_value(m):
+        nonlocal matched
+        value = m.group(2)
+        if "WebUI" not in value:
+            return m.group(0)
+        matched += value.count("WebUI")
+        current = json.loads(value)
+        if args.revert:
+            already.append(m.group(1))
+            return m.group(0)
+        want = brand(current)
+        changed.append((m.group(1), current, want))
+        return m.group(0).replace(f":{value}", f":{json.dumps(want)}", 1)
+
+    patched = VALUE_PATTERN.sub(rewrite_value, patched)
 
     if not matched:
         die(f"no 'WebUI' keys matched in {path} — the chunk shape changed. This is not "

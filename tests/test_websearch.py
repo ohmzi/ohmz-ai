@@ -29,7 +29,7 @@ Usage:  python3 tests/test_websearch.py [pipe_path]
 """
 import asyncio, importlib.util, json, os, re, sys, urllib.parse, urllib.request
 
-PIPE_PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ai-stack/pipes/live/auto_assistant.py"
+PIPE_PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ohmz-ai/pipes/live/auto_assistant.py"
 SEARXNG_URL = os.environ.get("SEARXNG_QUERY_URL", "http://localhost:8888/search")
 TOP_N = 5  # OpenWebUI's web.search.result_count on this host
 

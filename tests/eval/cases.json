@@ -1,5 +1,5 @@
 {
-  "suite": "ai-stack assistant evaluation",
+  "suite": "ohmz-ai assistant evaluation",
   "version": "1.0.0",
   "created": "2026-07-25",
   "notes": "Data only — no logic. Edit/extend this file to change what is tested; run_eval.py needs no changes. Every case declares the model it SHOULD route to (trajectory) and how its answer is graded (outcome).",

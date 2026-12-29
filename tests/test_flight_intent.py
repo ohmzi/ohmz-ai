@@ -27,7 +27,7 @@ import sys
 import time
 import types
 
-PIPE = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ai-stack/pipes/live/auto_assistant.py"
+PIPE = sys.argv[1] if len(sys.argv) > 1 else "/home/ohmz/StudioProjects/ohmz-ai/pipes/live/auto_assistant.py"
 spec = importlib.util.spec_from_file_location("aa_flight", PIPE)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)

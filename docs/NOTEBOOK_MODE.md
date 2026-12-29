@@ -255,4 +255,4 @@ The control is reachable from the **Integrations dropdown** with no frontend cha
 is the staged rollout, and it is worth exercising before touching Svelte. The dedicated fourth
 button in the composer comes from the fork (`compose/openwebui/fork/gen/01_mode_buttons.py`), is
 data-driven off this filter's own frontmatter, and requires rebuilding
-`ai-stack/open-webui:task-mode` plus `compose/openwebui/run.sh`. See the fork's `gen/README.md`.
+`ohmz-ai/open-webui:task-mode` plus `compose/openwebui/run.sh`. See the fork's `gen/README.md`.

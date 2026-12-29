@@ -1,13 +1,26 @@
-# ai-stack
+# ohmz-ai
 
 A self-hosted [Open WebUI](https://github.com/open-webui/open-webui) deployment
 that does more than chat: it routes between local chat/image/video models,
 watches things on a schedule and texts you when they happen, and is measured by
 a repeatable eval suite instead of vibes.
 
+<p align="center">
+  <img src="docs/assets/mobile.webp" alt="Ohmz AI on a phone: the sign-in screen with guest access, a coding answer with a highlighted Python block, and a conversation with a follow-up question and its answer" width="100%">
+</p>
+<p align="center">
+  <em>The Ohmz AI skin on a phone, from the public guest instance (see <a href="#public-instance">Public instance</a>).</em>
+</p>
+<p align="center">
+  <img src="docs/assets/desktop-chat.webp" alt="An Ohmz AI conversation on desktop: a question about processes and threads, its answer, and a follow-up asking which to use for a Python web scraper, answered with a short ThreadPoolExecutor example" width="100%">
+</p>
+<p align="center">
+  <em>The same on desktop: a question, a follow-up, and an answer with code.</em>
+</p>
+
 **The pipes and filters need no fork** — they install from *Workspace → Functions* as database rows
 and run on the stock Python backend, which is what keeps them portable. The **frontend** is a
-different story: this host runs a local fork, `ai-stack/open-webui:task-mode`, that adds four
+different story: this host runs a local fork, `ohmz-ai/open-webui:task-mode`, that adds four
 mutually-exclusive mode buttons (Internet / Code / Task / Notebook) to the chat input and a Background-tasks
 shortcut to the sidebar. The rest of the backend and the CUDA layers come straight from a
 digest-pinned upstream image and are untouched, so the fork adds nothing the backend depends on.
@@ -74,7 +87,7 @@ flowchart TD
     red["RedCraft<br/>new picture"]
     fire["FireRed-Image-Edit 1.1<br/>edits"]
     wan["Wan 2.2<br/>video · animate"]
-    lust["Lustify V10<br/>Photoreal"]
+    snofs["SNOFS<br/>Photoreal"]
     scail["SCAIL-2<br/>dance · wave · walk"]
   end
 
@@ -101,7 +114,7 @@ flowchart TD
   det --> fc
   hermes -->|runs on| agentm
   hermes --> deliver
-  photo --> lust
+  photo --> snofs
   photo --> fire
   photo -->|prompt| genesis
   anim --> scail
@@ -118,7 +131,7 @@ flowchart TD
 | Make a picture | Prompt expanded, rendered, vision-checked against the request, one corrected retry. ~16 s | RedCraft (Krea 2), 1024×1024, 8 steps |
 | Edit a picture | Confirmed, instruction rewritten from the picture, edited, both images checked against your words | FireRed-Image-Edit 1.1 (8-step default, 20-step `best`) |
 | Make or animate a video | Confirmed, prompt expanded, rendered, a middle frame checked | Wan 2.2 A14B; 5B when fast; I2V to animate a picture |
-| Photoreal (picker) | Its own pipe, the only one that loads Lustify. A picture it made is re-rendered from its own prompt and seed with the change folded in; an uploaded photo is edited on FireRed. Both are checked against your words with one corrected retry | Lustify V10 (Krea 2); FireRed-Image-Edit 1.1 for uploads; prompt and check by `hermes-genesis:apex-compact` |
+| Photoreal (picker) | Its own pipe, the only one that loads SNOFS. A picture it made is re-rendered from its own prompt and seed with the change folded in; an uploaded photo is edited on FireRed. Both are checked against your words with one corrected retry | SNOFS (Krea 2 Turbo); FireRed-Image-Edit 1.1 for uploads; prompt and check by `hermes-genesis:apex-compact` |
 | Animate (picker) | Your words pick dance, wave or walk. ~3 min for a 2 s clip | SCAIL-2 (Wan 2.1 14B) |
 | Ask a notebook (Notebook) | Notebook chosen by name match, never a model's guess | Open Notebook `:5055` |
 | Watch something (Task, or "track … every …") | Confirmed, cron job made on hermes `:8642` and checked against the scheduler, delivered by `hermes_delivery.py` | `hermes-genesis:agent` (64K) |
@@ -147,7 +160,7 @@ things and have drifted apart before.
 |---|---|---|
 | `auto_assistant` | Assistant | One entry that routes by intent: chat (with vision when an image is in play), automatic coder routing, a RedCraft image (create, or edit via Qwen-Image-Edit), a Wan 2.2 video (text-to-video, image-to-video, or a multi-shot sequence), standing background jobs through the local hermes agent, a deterministic job-management path answered from `/api/jobs` rather than delegated, and a flight path that answers from parsed slots instead of letting a fare reach the chat model. Vision-QA on stills and video frames, a confirmation step before a video render, and VRAM choreography around every job. |
 | `image_krea` | *(hidden)* | RedCraft (Krea 2 base) text-to-image + Qwen-Image-Edit 2509 instruction editing, optional trained LoRA, local prompt-enhance and vision-grounded edit-rewrite, two-round vision-QA correction. Hidden from the picker on 2026-08-02 — the Assistant covers the same two jobs. Restore by setting `image_krea.krea2` active in the `model` table. |
-| `photoreal` | Photoreal | Photorealistic, uncensored text-to-image on Lustify V10 (Krea 2), which no other pipe loads. A follow-up on a picture it made is re-rendered from that picture's own prompt and seed with the change folded in (`OWN_PICTURES`). An uploaded photo is edited on FireRed-Image-Edit 1.1 via the shared `identity_edit` module so the subject stays the same person, and never goes through the uncensored img2img path. Every edit is rewritten from the picture, checked against the request as typed, and retried once on a miss (2026-10-28). |
+| `photoreal` | Photoreal | Photorealistic, uncensored text-to-image on SNOFS (Krea 2 Turbo), which no other pipe loads. A follow-up on a picture it made is re-rendered from that picture's own prompt and seed with the change folded in (`OWN_PICTURES`). An uploaded photo is edited on FireRed-Image-Edit 1.1 via the shared `identity_edit` module so the subject stays the same person, and never goes through the uncensored img2img path. Every edit is rewritten from the picture, checked against the request as typed, and retried once on a miss (2026-10-28). |
 | `animate_scail` | Animate | SCAIL-2 (Wan 2.1 14B GGUF) motion transfer: attach a full-body character image and name one of three built-in motions — dance, wave or walk. Your text picks the motion; it is not a prompt. ~2 s clip, ~3 min. |
 | `flux_image` | *(disabled)* | FLUX.1-dev text-to-image. Kept deployed and byte-current for rollback; not selectable in the UI. |
 
@@ -635,13 +648,13 @@ Methodology and the current baseline: [docs/QA_TEST_PLAN.md](docs/QA_TEST_PLAN.m
 
 ## Requirements
 
-- Open WebUI — **not the official image directly**: `ai-stack/open-webui:task-mode`, built from
+- Open WebUI — **not the official image directly**: `ohmz-ai/open-webui:task-mode`, built from
   [`compose/openwebui/fork/`](compose/openwebui/fork/) (a frontend-only fork of a digest-pinned
   upstream image) and created by `compose/openwebui/run.sh`. With Ollama (`localhost:11434`) and
   ComfyUI (`localhost:8188`) reachable.
 
   ```bash
-  docker build -t ai-stack/open-webui:task-mode compose/openwebui/fork/
+  docker build -t ohmz-ai/open-webui:task-mode compose/openwebui/fork/
   compose/openwebui/run.sh          # idempotent; safe to re-run after an image pull
   ./branding/apply.sh               # both static dirs live inside the image, so re-run after any rebuild
   ```
