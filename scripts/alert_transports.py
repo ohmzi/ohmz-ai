@@ -310,7 +310,10 @@ def mail_domain_status(addr, timeout=6):
     return "dead", "domain has no MX and no A record — mail cannot be delivered"
 
 
-def send_email(to_addr, subject, body, conf, html=None):
+THREAD_HEADERS = ("Message-ID", "In-Reply-To", "References")
+
+
+def send_email(to_addr, subject, body, conf, html=None, headers=None):
     host, user, pw = conf.get("SMTP_HOST"), conf.get("SMTP_USER"), conf.get("SMTP_PASS")
     if not (host and user and pw):
         raise RuntimeError("smtp not configured")
@@ -319,6 +322,9 @@ def send_email(to_addr, subject, body, conf, html=None):
     msg["From"] = conf.get("SMTP_FROM") or user
     msg["To"] = to_addr
     msg["Subject"] = subject
+    for name in THREAD_HEADERS:          # keeps every mail about one issue in one thread; no other header can be set
+        if (headers or {}).get(name):
+            msg[name] = " ".join(str(headers[name]).split())
     msg.set_content(body)
     # multipart/alternative: the plain part is what a carrier gateway and a text-only client read,
     # the HTML part is what a normal mail client shows. Plain is set FIRST so it stays the
@@ -653,7 +659,7 @@ def send_alert(handle, message, subject=None, job=None, job_id=None, when=None, 
     return ok, notes
 
 
-def send_report(handle, sms, subject, plain, html=None, channels=None):
+def send_report(handle, sms, subject, plain, html=None, channels=None, headers=None):
     """Send a pre-rendered report: its own SMS line, subject, plain body and optional HTML part.
     Returns (ok, [notes]) with send_alert's semantics — ok if ANY channel delivered.
 
@@ -711,7 +717,7 @@ def send_report(handle, sms, subject, plain, html=None, channels=None):
                 notes.append(f"email NOT SENT to {email}: {detail}")
             else:
                 try:
-                    send_email(email, subject, plain, conf, html=html)
+                    send_email(email, subject, plain, conf, html=html, **({"headers": headers} if headers else {}))
                     what = f"{len(plain)} chars plain, " + (f"{len(html)} html" if html else "no html")
                     if status == "implicit":
                         notes.append(f"email sent to {email} ({what}) — ⚠️ UNVERIFIABLE: {detail}")
