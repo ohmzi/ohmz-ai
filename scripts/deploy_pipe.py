@@ -119,9 +119,15 @@ def owui_preflight(src, is_filter=False):
         "import sys, json\n"
         "sys.path.insert(0, '/app/backend')\n"
         "sys.path.insert(0, '/app/backend/data')\n"
-        "from open_webui.utils.plugin import extract_frontmatter, replace_imports\n"
+        "from open_webui.utils import plugin\n"
+        "extract_frontmatter = plugin.extract_frontmatter\n"
+        # Renamed in Open WebUI 0.14; same whole-file rewrite, so accept either name.
+        "replace_imports = getattr(plugin, 'upgrade_source', None) or plugin.replace_imports\n"
         "src = sys.stdin.read()\n"
-        "out = {'rewritten': replace_imports(src) != src,\n"
+        # 0.14 also turns plain-def hooks into async def at load. That is intended and touches
+        # nothing else, so it is ignored here; any other difference is the import-rewrite trap.
+        "plain = lambda t: t.replace('async def ', 'def ')\n"
+        "out = {'rewritten': plain(replace_imports(src)) != plain(src),\n"
         "       'manifest': extract_frontmatter(src)}\n"
         "ns = {}\n"
         "try:\n"
