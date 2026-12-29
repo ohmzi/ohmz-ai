@@ -1,0 +1,26 @@
+# qwen4-coder:q4-128k -- the coder tag at a context window Claude Code can use.
+#
+# Build with (qwen4-coder:q4 first, see qwen4-coder.Modelfile):
+#   ollama create qwen4-coder:q4-128k -f models/qwen4-coder-128k.Modelfile
+#
+# WHY THIS TAG EXISTS
+#
+# The stock `qwen4-coder:q4` carries `PARAMETER num_ctx 32768`. That is fine for OpenCode, which
+# sends a lean prompt, but it is unusable as a Claude Code backend: Claude Code's baseline request
+# -- system prompt plus every tool schema -- measures 25-29K tokens on its own, so the first real
+# turn overflows and Ollama answers:
+#
+#   400 request (33142 tokens) exceeds the available context size (32768 tokens)
+#
+# MEASURED FOOTPRINT (RTX 3090, 24 GB, 2026-12-29)
+#
+#   ollama ps  -> 100% GPU, CONTEXT 131072
+#   nvidia-smi -> 22703 MiB resident, including a 528 MiB idle baseline, after a 102K-token prompt
+#
+# That leaves under 2 GB, so 128K is the ceiling for this quant on a 24 GB card with q8_0 KV.
+#
+# Only num_ctx is overridden; everything else is inherited from qwen4-coder:q4, so the two tags
+# answer identically and differ only in how much they can hold.
+
+FROM qwen4-coder:q4
+PARAMETER num_ctx 131072

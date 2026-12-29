@@ -352,11 +352,11 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
         </div>
         <div class="door">
           <h3>Claude Code · deepseek harness</h3>
-          <p>A local relay picks the backend from the model name: qwen38-coder:q4-128k on this card (21,857 MiB, 128K context), or the DeepSeek cloud API. <code>/model</code> switches between them mid-session.</p>
+          <p>A local relay picks the backend from the model name: qwen4-coder:q4-128k on this card (22,703 MiB, 128K context), or the DeepSeek cloud API. <code>/model</code> switches between them mid-session.</p>
         </div>
         <div class="door">
           <h3>OpenCode</h3>
-          <p>Talks to qwen38-coder:q4 on Ollama, the same coder the Assistant uses, and indexes code with bge-m3.</p>
+          <p>Talks to qwen4-coder:q4 on Ollama, the same coder the Assistant uses, and indexes code with bge-m3.</p>
         </div>
       </div>
     </div>
@@ -391,7 +391,7 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
       ["r-animate", "Animate pipe", "animate_scail"] ] },
     { id: "llm", name: "Language models", nodes: [
       ["m-genesis", "hermes-genesis:apex-compact", "chat · vision · prompt writer"],
-      ["m-coder", "qwen38-coder", "q4 · q4-128k"],
+      ["m-coder", "qwen4-coder", "q4 · q4-128k"],
       ["m-small", "gemma3:1b", "titles · tags · code classifier"],
       ["m-embed", "bge-m3 + reranker", "embeddings · ranking"],
       ["m-agent", "hermes-genesis:agent", "64K, background agent"] ] },
@@ -433,9 +433,9 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
       e: IN.concat([["i-owui", "i-modes"], ["i-modes", "r-assistant"], ["r-assistant", "m-small"], ["m-small", "s-ollama"], ["r-assistant", "m-coder"], ["m-coder", "s-ollama"]]),
       steps: ["The Code button sends the turn to the coder. Without it, clear code wording or a yes/no from gemma3:1b decides.",
         "Pictures still win: “make a picture of a cat” renders even with Code on.",
-        "The chat model is unloaded and qwen38-coder:q4 (Qwen3.8 27B) loads at a fixed 32K context. You see “Loading the coding model…”.",
+        "The chat model is unloaded and qwen4-coder:q4 (Qwen4 35B-A3B) loads at a fixed 32K context. You see “Loading the coding model…”.",
         "Going back to chat later costs the same swap the other way."],
-      models: ["qwen38-coder:q4", "gemma3:1b"], time: "6 to 12 s to swap, then it streams." },
+      models: ["qwen4-coder:q4", "gemma3:1b"], time: "5 to 12 s to swap, then it streams." },
     { id: "web", g: "Talk", label: "Search the web", how: "Press Internet, then ask.",
       e: IN.concat([["i-owui", "i-modes"], ["i-modes", "r-websearch"], ["r-websearch", "s-searx"], ["r-websearch", "m-embed"], ["m-embed", "s-ollama"], ["r-websearch", "r-assistant"], ["r-assistant", "m-genesis"], ["m-genesis", "s-ollama"]]),
       steps: ["Open WebUI runs the search on SearXNG at port 8888: DuckDuckGo, Bing, Mojeek, Yandex, Mwmbl and Wikipedia.",
@@ -532,11 +532,11 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
 
     { id: "terminal", g: "Other doors", label: "Code from a terminal", how: "Claude Code through the deepseek harness, or OpenCode.",
       e: [["d-term", "m-coder"], ["m-coder", "s-ollama"]],
-      steps: ["OpenCode talks to qwen38-coder:q4 on Ollama and indexes code with bge-m3.",
+      steps: ["OpenCode talks to qwen4-coder:q4 on Ollama and indexes code with bge-m3.",
         "Claude Code goes through the deepseek harness, a local relay that picks the backend from the model name.",
-        "Locally that's qwen38-coder:q4-128k: the same weights with a 128K context. The other choice is the DeepSeek cloud API.",
+        "Locally that's qwen4-coder:q4-128k: the same weights with a 128K context. The other choice is the DeepSeek cloud API.",
         "None of this passes through Open WebUI, but it uses the same card."],
-      models: ["qwen38-coder:q4", "qwen38-coder:q4-128k"], time: "Model load, then it streams." },
+      models: ["qwen4-coder:q4", "qwen4-coder:q4-128k"], time: "Model load, then it streams." },
     { id: "guest", g: "Other doors", label: "Guest chat", how: "“Continue without an account” on the sign-in page.",
       e: [["d-public", "i-public"], ["i-public", "m-genesis"], ["m-genesis", "s-ollama"]],
       steps: ["aipublic.ohmz.cloud is a second, throwaway Open WebUI with no pipes.",
@@ -559,7 +559,7 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
     ["A reply to an open flight form", "Flight form", "Handled first so “cancel” there can't touch a real job.", true],
     ["List, pause or cancel my jobs", "Scheduler API, no model", "Only your own jobs. Deleting needs a second-turn yes."],
     ["/research, a phone number reply, a flight question, a job change, or a new watch with a schedule", "hermes agent or FlightClaw", "New jobs are confirmed and checked against the scheduler."],
-    ["Code button, code wording, or gemma3:1b says it's code", "qwen38-coder:q4", "Skipped when a picture is in play.", true],
+    ["Code button, code wording, or gemma3:1b says it's code", "qwen4-coder:q4", "Skipped when a picture is in play.", true],
     ["Anything else", "hermes-genesis:apex-compact", "With the picture attached if one is in play."]
   ];
 
@@ -567,8 +567,8 @@ footer { padding-top: 26px; border-top: 1px solid var(--line-soft); display: gri
   var LEDGER = [
     ["hermes-genesis:apex-compact", "chat, vision, prompt writer", 18285, "18,285 MiB"],
     ["hermes-genesis:agent", "background agent, 64K context", 17408, "~17 GB", "est"],
-    ["qwen38-coder:q4", "coder at 32K", 16881, "16,881 MiB"],
-    ["qwen38-coder:q4-128k", "Claude Code, 128K (card total)", 21857, "21,857 MiB"],
+    ["qwen4-coder:q4", "coder at 32K", 20369, "20,369 MiB"],
+    ["qwen4-coder:q4-128k", "Claude Code, 128K (card total)", 22703, "22,703 MiB"],
     ["gemma3:1b", "titles, tags, code classifier", 1313, "1,313 MiB"],
     ["bge-m3", "embeddings, loads when needed", 941, "~941 MiB"],
     ["ComfyUI, idle", "nothing loaded", 444, "444 MiB"],

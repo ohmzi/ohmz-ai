@@ -285,7 +285,7 @@ METRICS_PATH = os.environ.get("MEDIA_METRICS", "/app/backend/data/media_metrics.
 # noise floor on a 32-case suite, which made every other change unmeasurable.
 #
 # Split by route rather than by model tag: chat/vision stay on hermes-genesis:apex-compact, but
-# since 2026-08-17 the coder route has its OWN tag (qwen38-coder:q4) — the first time the tag
+# since 2026-08-17 the coder route has its OWN tag (qwen4-coder:q4 since 2026-12-29) — the first time the tag
 # itself discriminates the route, rather than just the guard.
 # Per-request context sizing — see _fit_ctx. The floor is generous on purpose: --context-shift
 # means an under-sized window truncates SILENTLY rather than erroring, so the failure mode of
@@ -295,14 +295,14 @@ CTX_MAX = 32768            # OLLAMA_CONTEXT_LENGTH; asking beyond it buys nothin
 CTX_HEADROOM = 2048        # room for the reply and the system guard
 
 # The coder route does NOT use _fit_ctx. Ollama keys a running model by tag + options, and
-# OpenCode (the other client of qwen38-coder:q4) sends no num_ctx of its own, so it inherits the
+# OpenCode (the other client of qwen4-coder:q4) sends no num_ctx of its own, so it inherits the
 # server's OLLAMA_CONTEXT_LENGTH=32768. If this pipe asked for a different num_ctx (which _fit_ctx
-# would do on most turns — usually 16384), Ollama would spin up a SECOND ~17 GB runner instead of
+# would do on most turns — usually 16384), Ollama would spin up a SECOND ~20 GB runner instead of
 # reusing the one OpenCode already loaded, and the two would evict each other on every alternation.
 # Measured empirically 2026-08-17: a request at num_ctx=16384 evicted a resident 32768-context
 # runner (and gemma3:1b alongside it) rather than reusing it. Fixed size, not a tuning knob.
 CODER_CTX = 32768
-# Thinking is a native Qwen3.8 capability and defaults ON even with non-thinking sampling params —
+# Thinking is a native Qwen4 capability and defaults ON even with non-thinking sampling params —
 # confirmed empirically: an unadorned request returns a populated `reasoning` field. Left off here
 # because _achat_stream only yields message.content (6516ish), so enabling it would just be a
 # silent multi-second stall before the visible reply, with the reasoning thrown away. Hoisted to a
@@ -310,11 +310,12 @@ CODER_CTX = 32768
 CODER_THINK = False
 
 CHAT_OPTIONS = {"temperature": 0.45, "top_p": 0.9}
-# Qwen3.8-27B published NON-THINKING profile (temp 0.7 / top_p 0.80 / top_k 20). presence_penalty
-# is deliberately BELOW Qwen's published 1.5: that figure is tuned for prose, and code legitimately
-# repeats identifiers and indentation. repeat_penalty drops to 1.0 so the two don't stack.
+# Qwen4 published NON-THINKING profile (temp 0.7 / top_p 0.80 / top_k 20). presence_penalty
+# is 0, not Qwen's published 1.5 (nor the 1.0 the Qwen3.8 tag used): code legitimately repeats
+# identifiers and indentation, and on Qwen4 the penalty also corrupts tool-call markup (measured
+# 2026-12-29, docs/MODELS.md "Qwen4 coder"). Matches the tag's own Modelfile.
 CODER_OPTIONS = {"temperature": 0.7, "top_p": 0.8, "top_k": 20,
-                 "presence_penalty": 1.0, "repeat_penalty": 1.0}
+                 "presence_penalty": 0, "repeat_penalty": 1.0}
 # The harness measures behaviour, not dice. With this set, both routes go fully greedy from a fixed
 # seed so a flipped case means the change flipped it. Mirrors the MEDIA_METRICS override above.
 EVAL_DETERMINISTIC = bool(os.environ.get("AA_EVAL_DETERMINISTIC"))
@@ -638,16 +639,14 @@ class Pipe:
         # Split off chat/vision on 2026-08-17. This was the promised one-line change (see the old
         # comment on chat_model): the coder route already had its own guard prompt and held
         # _GEN_LOCK separately, so nothing about the ROUTE changed — only which tenant answers it.
-        # qwen38-coder:q4 is Qwen3.8-27B Q4_K_M (Ollama's official build, mmproj dropped — the coder
-        # route never receives images, see `not attached_img` at the dispatch site) wrapped with
-        # PARAMETER num_ctx 32768 (/home/ohmz/models/qwen38-coder/Modelfile) — that num_ctx MUST
-        # match CODER_CTX below, see the comment there. This tenant CANNOT co-reside with
-        # hermes-genesis (37.6 GB combined vs. 24 GB card), so every chat<->code alternation is a
-        # full swap — measured ~6-12 s each way on 2026-08-17, serialized under the existing
-        # _locked_stream/_GEN_LOCK so a swap can never land mid-render. gemma3:1b (the router
-        # classifier) DOES survive co-resident with this tenant — measured 18,957 MiB combined
-        # against the 24,115 MiB usable ceiling.
-        self.coder_model = "qwen38-coder:q4"
+        # qwen4-coder:q4 is Qwen4-35B-A3B UD-IQ4_XS (replaced Qwen3.8-27B on 2026-12-29; no mmproj,
+        # the coder route never receives images, see `not attached_img` at the dispatch site). Its
+        # Modelfile (harness/deepseek/models/qwen4-coder.Modelfile) pins num_ctx 32768, which MUST
+        # match CODER_CTX, see the comment there. This tenant CANNOT co-reside with hermes-genesis
+        # (~38 GB combined vs. 24 GB card), so every chat<->code alternation is a full swap,
+        # serialized under the existing _locked_stream/_GEN_LOCK so a swap can never land mid-render.
+        # gemma3:1b (the router classifier) DOES survive co-resident: measured 22,219 MiB total.
+        self.coder_model = "qwen4-coder:q4"
         # OpenWebUI's title/tag/query tasks are CONFIGURED to run on a small model, but the
         # server silently falls back to the chat's model (this pipe) whenever that id is
         # missing from the visible model registry — observed in media_metrics.jsonl as real
@@ -6596,10 +6595,10 @@ class Pipe:
         """Release the pipe's own tenants so the 65536-ctx agent runner has room.
 
         Reads /api/ps and unloads whichever of chat_model, vision_model and coder_model (today two
-        tags: hermes-genesis:apex-compact and qwen38-coder:q4) is resident. It used to unload
-        chat_model alone, so a handoff straight after a coder turn left qwen38-coder:q4 resident,
+        tags: hermes-genesis:apex-compact and qwen4-coder:q4) is resident. It used to unload
+        chat_model alone, so a handoff straight after a coder turn left qwen4-coder:q4 resident,
         and that does not fit beside the agent either. Exact tag match on purpose:
-        qwen38-coder:q4-128k is the deepseek / Claude Code harness's tenant, not the pipe's, and
+        qwen4-coder:q4-128k is the deepseek / Claude Code harness's tenant, not the pipe's, and
         unloading it would kill a session this pipe knows nothing about.
 
         Targeted rather than _free_vram(): that unloads EVERY model, including a hermes job that
@@ -7135,7 +7134,7 @@ class Pipe:
         # hermes runs hermes-genesis:agent at num_ctx 65536 while chat holds apex-compact at 32768.
         # Ollama keys runners by model+options, so those are two distinct ~17 GB allocations and
         # only one fits. The coder tenant does not fit beside the agent either (it and
-        # hermes-genesis measured 37.6 GB together against a 24 GB card). Releasing whichever of
+        # hermes-genesis need ~38 GB together against a 24 GB card). Releasing whichever of
         # the pipe's tenants is resident makes the handoff deterministic instead of leaving
         # Ollama to evict under memory pressure mid-load.
         #
@@ -7537,7 +7536,7 @@ class Pipe:
             # dolphin is text-only — drop any stale image arrays from history so it never sees images[]
             messages = [{k: v for k, v in m.items() if k != "images"} for m in messages]
         # The coder route bypasses _fit_ctx and gets a FIXED num_ctx instead. Ollama keys a running
-        # model by tag + options, and OpenCode — the other client of qwen38-coder:q4 — sends no
+        # model by tag + options, and OpenCode — the other client of qwen4-coder:q4 — sends no
         # num_ctx of its own and inherits the server's OLLAMA_CONTEXT_LENGTH=32768. If this pipe
         # asked for whatever _fit_ctx computed (usually 16384), Ollama would spin up a SECOND
         # runner rather than reuse OpenCode's, and the two would evict each other every turn —
@@ -7819,7 +7818,7 @@ class Pipe:
 
         `model` is the tag that wrote the reply, and it is the default generator: it is warm by
         construction, so asking it again can never cost a load or evict the tenant that just
-        answered — including in a Code chat, where that tenant is a 17 GB coder the chat model
+        answered — including in a Code chat, where that tenant is a 20 GB coder the chat model
         would displace. Callers that did not run a model themselves leave it None and get the 1B.
         """
         if not emitter or not msgs:
@@ -8547,7 +8546,7 @@ class Pipe:
                          else "code_classifier")
             self._route_metric("coder", 0 if code_btn else (1 if code_rule == "code_strong" else 3),
                                code_rule, text, code_signal=code_btn)
-            # The coder tenant cannot co-reside with chat_model (37.6 GB combined vs. 24 GB card),
+            # The coder tenant cannot co-reside with chat_model (~38 GB combined vs. 24 GB card),
             # so this is a full model swap under the lock below, not a cheap route change — measured
             # ~6-12 s. _locked_stream's own status ticker only starts once the GPU LOCK is acquired,
             # so a swap that is waiting on nothing but Ollama's own load has no ticker of its own;

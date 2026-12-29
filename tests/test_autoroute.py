@@ -267,7 +267,7 @@ async def main():
           await route("what is the capital of Australia?", make_pipe(),
                       model="auto_assistant.coder"), CODER)
 
-    # --- 9. Code button: explicit signal, added with qwen38-coder:q4 (2026-08-17) --------------
+    # --- 9. Code button: explicit signal, added with the split coder tag (2026-08-17) --------------
     # features['code_interpreter'] is metadata's copy of the client's structured claim (main.py
     # copies form_data['features'] there before any filter runs) — a trustworthy, non-text signal,
     # unlike the raw-marker approach tried and reverted (see _code_mode's docstring and cases J/L

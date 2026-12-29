@@ -9,16 +9,16 @@ own tag — see "The coder split (2026-08-17)" below for the full account.
 | Slot | Model | Real VRAM | tok/s | Role |
 |---|---|---|---|---|
 | **Chat + vision** | `hermes-genesis:apex-compact` (MoE, ~3 B active of 34.7 B) | **18285 MiB** | **135.3** | Chat and vision, and the uncensored prompt helpers — across `auto_assistant`, `photoreal` and `image_krea`. No longer the coder — see below. |
-| **Coder** | `qwen38-coder:q4` (Qwen3.8-27B dense Q4_K_M, official Ollama build, mmproj dropped) | **16881 MiB** @ 32K ctx | not benchmarked | The coder route in `auto_assistant.py` (`self.coder_model`), and the sole model OpenCode talks to. Cannot co-reside with the chat tenant — see below. |
-| **Coder — Claude Code** | `qwen38-coder:q4-128k` (same weights as `qwen38-coder:q4`) | **21857 MiB** @ 128K ctx, 100% GPU ⚠️ (**a resident total, not a delta** — see below) | not benchmarked | The tag the `deepseek` harness serves to Claude Code (its local `sonnet` alias). Same weights as the coder via `ollama create` `FROM qwen38-coder:q4`, with only `PARAMETER num_ctx 131072` overridden — so it shares the 32768 tag's template and sampling parameters, and adds ~0 disk — but Ollama keys runners by model+options, making it a **second ~21 GB runner** that cannot co-reside with the 32768-ctx coder tenant or the chat tenant on one 24 GB card. **That consequence is reasoned, not measured under contention.** Full account: "The Claude Code 128K tag (2026-09-17)" below. |
+| **Coder** | `qwen4-coder:q4` (Qwen4-35B-A3B MoE, Unsloth `UD-IQ4_XS`, no mmproj) | **20369 MiB** @ 32K ctx | **181** | The coder route in `auto_assistant.py` (`self.coder_model`), the sole model OpenCode talks to, and TravStats' text parser. Cannot co-reside with the chat tenant. Replaced `qwen38-coder:q4` on 2026-12-29 — see "Qwen4 coder" below. |
+| **Coder — Claude Code** | `qwen4-coder:q4-128k` (same weights as `qwen4-coder:q4`) | **22703 MiB** after a 102K-token prompt, 100% GPU ⚠️ (**a resident total, not a delta** — see below) | 218 short, 139 at 102K | The tag the `deepseek` harness serves to Claude Code. `FROM qwen4-coder:q4` with only `PARAMETER num_ctx 131072` overridden, so ~0 extra disk — but Ollama keys runners by model+options, making it a **second runner** that cannot co-reside with the 32K coder or the chat tenant. |
 | **Task model** | `gemma3:1b` | **1313 MiB** | 235.4 | Chat titles, tags, RAG query generation. **Reverted from `gemma4:e2b` on 2026-08-01** — see "the phantom": e2b was measured EVICTING the 16.70 GiB tenant on every title generation. `gemma3:1b` co-resides (21298/24576 measured). |
 | **QA judge** | `gemma4:e2b` | 3307 MiB | 166.6 | Still the eval judge (cross-family control). Kept on disk; no longer in the request path. ⚠️ see "the phantom". |
-| **Router classifier** | `gemma3:1b` | **1313 MiB** | 235.4 | The HINT-tier chat-vs-code classifier in the pipe. Co-resides with BOTH the chat tenant and the coder — measured 18957 MiB with the coder, 2026-08-17. |
+| **Router classifier** | `gemma3:1b` | **1313 MiB** | 235.4 | The HINT-tier chat-vs-code classifier in the pipe. Co-resides with BOTH the chat tenant and the coder — measured 22219 MiB with the coder, 2026-12-29. |
 | **Embeddings** | `bge-m3:latest` | ~941 MiB, transient (664 MiB observed resident) | — | RAG embeddings via the Ollama engine. 1024-dim, 8192-token window. Also OpenCode's `local_code_index` embedder since 2026-08-17 (was LM Studio's nomic-embed, 768-dim, dead backend). |
 | **Background agent** | `hermes-genesis:agent` | ~17 GB (**not measured here** — see note) | — | The tag `hermes-agent` runs cron jobs on. Same weights as `apex-compact` via `ollama create` + `PARAMETER num_ctx 65536`, so ~0 extra disk — but Ollama keys runners by model+options, making it a **separate ~17 GB runner** that cannot co-reside with the 32768-ctx chat tenant. A tick firing mid-conversation evicts chat and the next turn pays a cold reload, **measured at 22.7 s**. That is why the pipe releases the chat tenant before handing off, and why the GPU guard exists. Full account: [HERMES_AGENT.md](HERMES_AGENT.md). |
 
 > **The agent row is one of two numbers on this page that are not an `nvidia-smi` delta** — the
-> other is the `qwen38-coder:q4-128k` row, a resident total rather than a delta (see "The Claude Code
+> other is the `qwen4-coder:q4-128k` row, a resident total rather than a delta (see "The Claude Code
 > 128K tag" below). It was missing
 > from this table entirely until 2026-08-08 — the paragraph above counted it toward "FIVE models"
 > while the table listed only the other four distinct tags, so the doc contradicted itself for a
@@ -276,6 +276,53 @@ A cheaper variant worth trying first: point `chat_model` at the **coder** as wel
 vision would then be one tenant — 18372 MiB, zero eviction churn, 2.4× faster chat — but the
 Photoreal helper would still need an uncensored model, so dolphin could not be deleted outright.
 
+## Qwen4 coder (2026-12-29)
+
+`qwen4-coder:q4` and `qwen4-coder:q4-128k` replaced `qwen38-coder:q4` and `:q4-128k` in every consumer.
+Chat and vision did not move: `hermes-genesis:apex-compact` holds them for the uncensored requirement.
+The two sections below this one describe the Qwen3.8 tags and are kept as history; where they give a
+number for the coder, this section supersedes it.
+
+**The build.** Qwen4-35B-A3B from `unsloth/Qwen4-35B-A3B-GGUF`, `UD-IQ4_XS`, two shards kept at
+`/home/ohmz/models/qwen4-coder/UD-IQ4_XS/`. No Qwen 4 Coder model had been published as of this date.
+Shard 2 is only the n-gram table: 10.99 GiB, memory-mapped in system RAM, read as needed. Shard 1
+(19.2 GiB) is what the card holds, which is why this quant and not Ollama's own
+`qwen4:35b-a3b-q4_K_M` (~22 GiB on the card, no room left for context). Modelfiles:
+`harness/deepseek/models/qwen4-coder.Modelfile` and `qwen4-coder-128k.Modelfile`.
+
+| Measured on the 3090 | Qwen3.8-27B | Qwen4-35B-A3B |
+|---|---|---|
+| Generation, 32K tag | 42.6 tok/s | ~181 tok/s |
+| Prompt processing | 1431 tok/s | ~3725 tok/s |
+| Card total, 32K tag | 17441 MiB | 20897 MiB (idle baseline 528) |
+| Card total with `gemma3:1b` | 18957 MiB | 22219 MiB |
+| Card total, 128K tag | 21857 MiB | 22703 MiB after a 102K-token prompt |
+
+There is under 2 GB spare with the 128K tag loaded, so 128K is the ceiling here.
+
+**`use_mmap false` is load-bearing.** Under mmap, a load whose file has fallen out of the page cache
+faults in small random reads: 103 s for the 20 GB shard. With plain reads the same cold load takes
+11.4 s (32K) and 11.6 s (128K); a cached one takes ~5 s either way. Free RAM is mostly page cache on
+this box, so eviction is routine. The n-gram table stays mapped regardless, so RAM use does not rise.
+
+**`presence_penalty` must stay 0.** Qwen's published non-thinking value is 1.5 and the Qwen3.8 tag used
+1.0, but the penalty lands on the repeated tags of a tool call. On a bare one-tool prompt with thinking
+off: 23/30 valid calls at 1.0, 28/30 at 0.3, 30/30 at 0. The pipe's `CODER_OPTIONS` sends 0 as well.
+
+**Known weakness.** With thinking off *and* almost no system prompt, some runs still produced empty or
+malformed tool calls at penalty 0 (Ollama's native API was worst, 4 of 12 valid). Thinking on was
+clean. A realistic prompt with three tools passed 144/144, and a real Claude Code bug-fix task passed
+5/5 with thinking off, so the shipped clients keep it off. A new client that sends a bare prompt with
+tools should turn thinking on.
+
+**Ollama 0.40.16 → 0.40.26.** Qwen 4 needs 0.40.21 or later. Installed from the release tarball as
+described under Rollback; chat, vision, `gemma3:1b` and `bge-m3` were checked on 0.40.26 first.
+
+**Also moved:** OpenCode (`~/.config/opencode/`), `howtolivebetter-en/translate.py` (128K tag), and
+TravStats' `admin_settings.ollama_model`. TravStats asks for `num_ctx 8192`, so it gets a runner of its
+own rather than sharing the 32K one. Its container had also lost the `host.docker.internal` entry its
+Ollama address depends on; that is now in `homelab-capture/travstats-app.yml`.
+
 ## The coder split (2026-08-17)
 
 The 2026-07-26 consolidation put chat/code/vision on one tenant with a documented caveat: the
@@ -417,6 +464,8 @@ download size, not just config.
 | **Task model → `gemma4:e2b`** | set `task.model.default` / `task.model.external` back, restart OpenWebUI. No download — it is still installed, and still carries `{"think": false}`. Note the visibility trap above: an id the registry cannot see is ignored in favour of the chat's model. |
 | **Image checkpoint → Krea 2 Turbo** | `self.unet` in `pipes/image_krea.py` and `unet_name` in `auto_assistant._build_t2i_wf`, then `python3 scripts/deploy_pipe.py --all`. The file was never deleted. |
 | **Re-create the main model** | The source GGUFs are kept at `/home/ohmz/models/hermes-genesis/` (18.3 GB) precisely so this does not need a re-download: `ollama create hermes-genesis:apex-compact -f Modelfile`. Worth keeping — the upstream repo's `:latest` tag resolves to **V3**, not the V5 build in use here, so a re-download would not reproduce it. |
+| **Qwen4 coder (2026-12-29)** | The Qwen3.8 tags are still installed. `git revert` the change (or set `self.coder_model = "qwen38-coder:q4"` and `presence_penalty` 1.0 in `pipes/auto_assistant.py`), then `python3 scripts/deploy_pipe.py auto_assistant` and `deepseek --restart`. Restore `opencode.json` and `profile.env` in `~/.config/opencode/` from their `.bak-pre-qwen4` copies, and set TravStats' model back to `qwen3.8:27b-q4_K_M`. Once settled, `ollama rm qwen38-coder:q4 qwen38-coder:q4-128k qwen3.8:27b-q4_K_M` frees ~17 GB. |
+| **Ollama 0.40.26 (2026-12-29)** | Breaks the Qwen 4 tags, so undo those first. `sudo systemctl stop ollama && sudo rm -rf /usr/local/lib/ollama && sudo mv /usr/local/lib/ollama.0.40.16 /usr/local/lib/ollama && sudo mv /usr/local/bin/ollama.0.40.16 /usr/local/bin/ollama && sudo systemctl start ollama`. |
 | **The coder split (2026-08-17)** | `ollama rm qwen38-coder:q4 qwen3.8:27b-q4_K_M` (frees ~18 GB); set `self.coder_model = "hermes-genesis:apex-compact"` in `pipes/auto_assistant.py` and `python3 scripts/deploy_pipe.py auto_assistant`, or `--rollback` for the whole pipe. Restore `opencode.json` from `~/.config/opencode/opencode.json.bak-pre-qwen38`. Ollama itself can go back to 0.32.1 with `OLLAMA_VERSION=0.32.1 curl -fsSL https://ollama.com/install.sh \| sh`, though nothing downstream requires it once the model is removed. |
 
 | **Ollama 0.34.1 (2026-09-17)** | Both halves are still on disk. `sudo systemctl stop ollama && sudo rm -rf /usr/local/lib/ollama && sudo mv /usr/local/lib/ollama.0.32.14 /usr/local/lib/ollama && sudo mv /usr/local/bin/ollama.0.32.14 /usr/local/bin/ollama && sudo systemctl start ollama`. Delete the two backups once 0.34.1 has settled — together they are 2.1 GB on a 92%-full disk. |

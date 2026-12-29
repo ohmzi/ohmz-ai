@@ -116,7 +116,7 @@ before anything repeats. The mode pools are grounded in what each button does *b
 | Mode | What it actually does | Prompts teach |
 |---|---|---|
 | Internet | SearXNG search; results injected as context before the model answers | news, research, docs, prices, verifying a claim |
-| Code | Routes to `qwen38-coder:q4` on its own tenant **and** turns the code interpreter on | refactor, debug, optimise, tests, explain an error |
+| Code | Routes to `qwen4-coder:q4` on its own tenant **and** turns the code interpreter on | refactor, debug, optimise, tests, explain an error |
 | Task | The whole turn goes to the hermes agent, which creates standing jobs | price watch, threshold alert, daily check, flight watch, list/cancel jobs |
 | Notebook | Answered from Open Notebook, scoped to the notebook named in the message | every "what's in here" phrase, plus two templates needing a notebook name |
 

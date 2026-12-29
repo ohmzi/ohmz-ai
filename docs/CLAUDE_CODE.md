@@ -46,7 +46,7 @@ One note that costs time to learn:
 
 ```bash
 deepseek                    # DeepSeek cloud (the default) — no local traffic at all
-deepseek --local            # local Qwen 3.8 27B on the 3090
+deepseek --local            # local Qwen4-35B-A3B on the 3090
 deepseek --cloud            # the same as the default; kept for muscle memory
 deepseek --model NAME       # any model the router can reach
 deepseek --status           # health, the model table, the routing table
@@ -66,7 +66,7 @@ to the local tags, where `/model` switches live — no restart:
 | `/model` | `deepseek` / `--cloud` | `deepseek --local` |
 |---|---|---|
 | `opus` | `deepseek-flash[1m]` | `deepseek-flash[1m]` — the way back out |
-| `sonnet` | `deepseek-flash[1m]` | `qwen38-coder:q4-128k` |
+| `sonnet` | `deepseek-flash[1m]` | `qwen4-coder:q4-128k` |
 | `haiku` | `deepseek-flash[1m]` | `gemma3:1b` (background chores) |
 
 **Why a relay is needed.** Claude Code reads `ANTHROPIC_BASE_URL` once, at launch,
@@ -92,15 +92,15 @@ cloud, and only a `--local` one can be moved between backends mid-session.
 | Job | Reach for | Where |
 |---|---|---|
 | Long-context work, big refactors, whole-repo reasoning | `deepseek` | DeepSeek cloud, 1M window |
-| Everyday coding in a repo the 3090 can hold | `deepseek --local` | `qwen38-coder:q4-128k`, 128K, free |
+| Everyday coding in a repo the 3090 can hold | `deepseek --local` | `qwen4-coder:q4-128k`, 128K, free |
 | Anything private — secrets, personal data, contracts | `deepseek --local` | stays on the box, never leaves |
 | Session titles, taglines, small background calls | automatic | follows the session's own backend |
-| OpenCode's coder route (a different tool entirely) | — | `qwen38-coder:q4`, 32K |
+| OpenCode's coder route (a different tool entirely) | — | `qwen4-coder:q4`, 32K |
 
-The stock `qwen38-coder:q4` is **not** usable as a Claude Code backend: Claude Code's
+The stock `qwen4-coder:q4` is **not** usable as a Claude Code backend: Claude Code's
 baseline request — system prompt plus every tool schema — is ~25K tokens before any
 conversation starts, so a 32K window is spent before you type anything. That is why
-the harness uses the derived `qwen38-coder:q4-128k` tag. OpenCode sends a lean prompt
+the harness uses the derived `qwen4-coder:q4-128k` tag. OpenCode sends a lean prompt
 and is unaffected, so it still uses the 32K tag. Both tags share the same weights.
 
 ## The scripts, and what each one does
@@ -114,7 +114,7 @@ Everything below lives in `harness/deepseek/` and is symlinked into place by
 | `router.json` | Providers, glob routing rules, per-model context windows, the local-only shims. No secrets. |
 | `deepseek` | The launcher. Reads `router.json` with `jq`, starts the relay if it is down, sets the environment, `exec`s `claude`. |
 | `install.sh` | Symlinks the three files above into `~/.config/deepseek/` and `~/.local/bin/`, then verifies preconditions. `--with-service` also installs the systemd unit; `--uninstall` reverses everything. |
-| `models/qwen38-coder-128k.Modelfile` | The derived Ollama tag. `FROM qwen38-coder:q4` + `PARAMETER num_ctx 131072`. |
+| `models/qwen4-coder-128k.Modelfile` | The derived Ollama tag. `FROM qwen4-coder:q4` + `PARAMETER num_ctx 131072`. |
 | `systemd/deepseek-router.service` | Optional: starts the relay at login instead of on demand. |
 | `README.md` | The harness reference — architecture, context arithmetic, every shim and the failure it prevents, troubleshooting table. |
 
@@ -157,8 +157,9 @@ That last point is the one to remember before adding any MCP server here.
 ```bash
 git clone https://github.com/ohmzi/ohmz-ai && cd ohmz-ai
 
-# 1. the model tag the harness serves (needs the base tag already present)
-ollama create qwen38-coder:q4-128k -f harness/deepseek/models/qwen38-coder-128k.Modelfile
+# 1. the model tags (Ollama >= 0.40.21; the first file's header says where the weights come from)
+ollama create qwen4-coder:q4 -f harness/deepseek/models/qwen4-coder.Modelfile
+ollama create qwen4-coder:q4-128k -f harness/deepseek/models/qwen4-coder-128k.Modelfile
 
 # 2. put the harness in place and find out what is still missing
 harness/deepseek/install.sh
@@ -190,7 +191,7 @@ Local routes are unaffected.
   rather than merely not setting it, so one launched from a shell that already
   carries a local session's cap (a nested shell, or Claude Code's Bash tool inside a
   `--local` session) does not silently inherit it.
-- **Local tags do not share a window.** `qwen38-coder:q4-128k` is 131072;
+- **Local tags do not share a window.** `qwen4-coder:q4-128k` is 131072;
   `gemma3:1b` carries no `num_ctx` at all and runs at the server's
   `OLLAMA_CONTEXT_LENGTH` (32768). `router.json` pins each one under `model_windows`,
   and the provider default is deliberately the *smallest*, so a tag added later
@@ -208,7 +209,7 @@ Local routes are unaffected.
 
 `opencode` is a separate harness that also runs against this box's models, and it is
 configured independently in `~/.config/opencode/opencode.json`. It is the sole
-consumer of the 32K `qwen38-coder:q4` tag. The two share the Ollama server and the
+consumer of the 32K `qwen4-coder:q4` tag. The two share the Ollama server and the
 GPU, which matters at load time: Ollama keys a runner by model **plus options**, so
 each distinct tag is a separate resident model and they cannot all co-exist on one
 24 GB card. [docs/MODELS.md](MODELS.md) carries the measured footprints.

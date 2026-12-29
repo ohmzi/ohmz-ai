@@ -4,7 +4,7 @@
 #
 #   deepseek                    DeepSeek cloud API (default); no local traffic
 #   deepseek --cloud            the same thing, kept for muscle memory
-#   deepseek --local            local Qwen 3.8 on the RTX 3090
+#   deepseek --local            local Qwen 4 on the RTX 3090
 #   deepseek --model NAME       any routable model name
 #   deepseek --status           router health and backend reachability
 #   deepseek --routes [MODEL]   show which upstream a model resolves to
@@ -29,7 +29,7 @@ LOGFILE="${XDG_CACHE_HOME:-$HOME/.cache}/deepseek-router.log"
 UNIT="deepseek-router.service"
 
 CLOUD_MODEL="${DEEPSEEK_CLOUD_MODEL:-deepseek-flash[1m]}"
-LOCAL_MODEL="${DEEPSEEK_LOCAL_MODEL:-qwen38-coder:q4-128k}"
+LOCAL_MODEL="${DEEPSEEK_LOCAL_MODEL:-qwen4-coder:q4-128k}"
 FAST_MODEL="${DEEPSEEK_FAST_MODEL:-gemma3:1b}"
 
 die() { printf 'deepseek: %s\n' "$*" >&2; exit 1; }
@@ -87,7 +87,7 @@ show_status() {
   ensure_router
   printf '%-28s %s\n' "MODEL" "UPSTREAM"
   python3 "$ROUTER_PY" --route "$CLOUD_MODEL" "$LOCAL_MODEL" "$FAST_MODEL" \
-    "qwen3.8:27b-q4_K_M" "hermes-genesis:agent" 2>/dev/null || true
+    "qwen4-coder:q4" "hermes-genesis:agent" 2>/dev/null || true
 }
 
 case "${1:-}" in
@@ -129,7 +129,7 @@ PROVIDER="$(python3 "$ROUTER_PY" --provider "$MODEL" 2>/dev/null)"
 
 # A local backend needs two things spelled out that a cloud one doesn't: its real
 # context window (Claude Code otherwise assumes 200k and over-fills the request,
-# which a 32K model answers with an error) and no idle timeout (a 27B model can
+# which a 32K model answers with an error) and no idle timeout (a big local model can
 # pause for minutes between chunks while it loads into VRAM). The window is read
 # ONCE, at launch, so it is only safe to advertise the small one when the small
 # model is what the session is actually on -- a cloud session keeps the window its
@@ -138,7 +138,7 @@ if [[ "$PROVIDER" != "$CLOUD_PROVIDER" ]]; then
   LOCAL_WINDOW="$(python3 "$ROUTER_PY" --window "$MODEL" 2>/dev/null)"
   if [[ -n "$LOCAL_WINDOW" ]]; then
     export CLAUDE_CODE_MAX_CONTEXT_TOKENS="$LOCAL_WINDOW"
-    # A 27B model can pause for minutes between chunks while loading into VRAM.
+    # A big local model can pause for minutes between chunks while loading into VRAM.
     export API_FORCE_IDLE_TIMEOUT=0
   fi
 else

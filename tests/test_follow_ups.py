@@ -300,8 +300,8 @@ def main():
     EVENTS.clear()
     SENT.clear()
     p = pipe(reply="a good question here\nanother good question")
-    run(p._suggest_follow_ups(CONVO, ANSWER, emit, "code", "qwen38-coder:q4"))
-    check("the answering tag is used when given", "qwen38-coder:q4" in ASKED_MODELS[-1],
+    run(p._suggest_follow_ups(CONVO, ANSWER, emit, "code", "qwen4-coder:q4"))
+    check("the answering tag is used when given", "qwen4-coder:q4" in ASKED_MODELS[-1],
           repr(ASKED_MODELS[-1:]))
     SENT.clear()
     run(pipe(reply="a good question here\nanother good question")._suggest_follow_ups(

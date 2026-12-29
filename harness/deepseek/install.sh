@@ -46,7 +46,7 @@ if [[ "${UNINSTALL:-0}" == "1" ]]; then
   rm -f "${BIN_DIR}/deepseek"
   pkill -f "${CONF_DIR}/router.py" 2>/dev/null || true
   echo "removed harness symlinks and unit. Ollama models were not touched;"
-  echo "the qwen38-coder:q4-128k tag stays until you 'ollama rm' it."
+  echo "the qwen4-coder:q4-128k tag stays until you 'ollama rm' it."
   exit 0
 fi
 
@@ -108,11 +108,11 @@ fi
 # The stock coder tag is 32768 and unusable as a Claude Code backend; the harness
 # needs the 128K tag. See "Why the stock 32K tag is unusable here" in README.md.
 if command -v ollama >/dev/null; then
-  if ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -qx "qwen38-coder:q4-128k"; then
-    echo "  ok    qwen38-coder:q4-128k present (the local default)"
+  if ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -qx "qwen4-coder:q4-128k"; then
+    echo "  ok    qwen4-coder:q4-128k present (the local default)"
   else
-    warn "qwen38-coder:q4-128k is NOT built. The local routes will 404 until:"
-    warn "  ollama create qwen38-coder:q4-128k -f ${HERE}/models/qwen38-coder-128k.Modelfile"
+    warn "qwen4-coder:q4-128k is NOT built. The local routes will 404 until:"
+    warn "  ollama create qwen4-coder:q4-128k -f ${HERE}/models/qwen4-coder-128k.Modelfile"
   fi
 fi
 

@@ -425,8 +425,8 @@ def main():
           repr(drive.released))
 
     # The real method, with Ollama stubbed. It used to unload chat_model alone, so a handoff right
-    # after a coder turn left qwen38-coder:q4 resident beside the 65536-ctx agent, which does not
-    # fit. qwen38-coder:q4-128k is the deepseek/Claude Code harness's tenant and must survive.
+    # after a coder turn left qwen4-coder:q4 resident beside the 65536-ctx agent, which does not
+    # fit. qwen4-coder:q4-128k is the deepseek/Claude Code harness's tenant and must survive.
     class _PsResp:
         def __init__(self, models):
             self._m = models
@@ -455,15 +455,15 @@ def main():
         return posts
 
     pp = mod.Pipe()
-    got = run_release([pp.coder_model, "qwen38-coder:q4-128k", pp.chat_model, "gemma3:1b"])
+    got = run_release([pp.coder_model, "qwen4-coder:q4-128k", pp.chat_model, "gemma3:1b"])
     check("releases every resident pipe tenant (chat AND coder), each with keep_alive 0",
           sorted(got) == sorted([("generate", pp.coder_model, 0), ("generate", pp.chat_model, 0)]),
           repr(got))
-    check("...and never the harness's qwen38-coder:q4-128k, nor anything else resident",
+    check("...and never the harness's qwen4-coder:q4-128k, nor anything else resident",
           all(m in (pp.chat_model, pp.coder_model) for _, m, _k in got), repr(got))
     check("...one POST per tag even though vision_model is the chat tag",
           len(got) == len({m for _, m, _k in got}), repr(got))
-    got = run_release(["qwen38-coder:q4-128k", "hermes-genesis:agent"])
+    got = run_release(["qwen4-coder:q4-128k", "hermes-genesis:agent"])
     check("with none of its tenants resident it unloads nothing (a hermes job may be mid-run)",
           got == [], repr(got))
     got = run_release(ps_error=True)

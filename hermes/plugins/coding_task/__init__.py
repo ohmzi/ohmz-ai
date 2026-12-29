@@ -12,7 +12,7 @@ LOCAL ONLY (2026-10-04)
 `deepseek --local`. A background tool has no interactive channel on which to confirm a cloud turn,
 so the cloud is unreachable from here by construction rather than by policy. The local model is
 whatever the harness's coding policy names (harness/deepseek/coding_policy.py; default
-qwen38-coder:q4-128k). See docs/superpowers/specs/2026-10-04-ohmzai-coding-engine-design.md §4.3.
+qwen4-coder:q4-128k). See docs/superpowers/specs/2026-10-04-ohmzai-coding-engine-design.md §4.3.
 
 There is deliberately NO `pre_tool_call` hook. A plugin tool is subject to hermes's approval gate
 only when the plugin's own hook returns `{"action": "approve"}`; without one, this tool is never

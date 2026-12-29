@@ -18,7 +18,7 @@ import re
 
 DEFAULT_BACKEND = "local"
 
-LOCAL_MODEL = "qwen38-coder:q4-128k"
+LOCAL_MODEL = "qwen4-coder:q4-128k"
 LOCAL_CONTEXT_WINDOW = 131072
 LOCAL_OUTPUT_RESERVE = 32768
 

@@ -28,7 +28,7 @@ harness/deepseek/
   router.json                      providers, glob routing rules, per-model context sizing
   deepseek                         the launcher wrapper (bash)
   install.sh                       symlinks these into place, then verifies preconditions
-  models/qwen38-coder-128k.Modelfile   the 128K-context build of the coder model
+  models/qwen4-coder-128k.Modelfile   the 128K-context build of the coder model
   systemd/deepseek-router.service  optional: start the relay at login (install.sh --with-service)
 ```
 
@@ -53,7 +53,7 @@ harness/deepseek/
     forwarded)      ▼            ▼
         ┌──────────────────┐  ┌──────────────────────────┐
         │ DeepSeek cloud   │  │ Ollama 127.0.0.1:11434   │
-        │ api.deepseek.com │  │ qwen38-coder:q4-128k     │
+        │ api.deepseek.com │  │ qwen4-coder:q4-128k     │
         │ /anthropic       │  │ gemma3:1b  …             │
         └──────────────────┘  └──────────────────────────┘
              paid, big window        free, 24 GB RTX 3090
@@ -100,7 +100,7 @@ The launcher runs `claude` with the environment rewired **for its own process on
 
 ```bash
 deepseek                     # DeepSeek cloud, default; no local traffic at all
-deepseek --local             # local Qwen 3.8 27B on the RTX 3090
+deepseek --local             # local Qwen4-35B-A3B on the RTX 3090
 deepseek --cloud             # the same as the default; kept for muscle memory
 deepseek --model NAME        # any routable model name
 deepseek --status, -s        # router health, token presence, routing table; starts the router
@@ -141,7 +141,7 @@ resolved to:
 | `/model` alias | `deepseek` / `--cloud` | `deepseek --local` | Env override |
 |---|---|---|---|
 | `opus` | `deepseek-flash[1m]` | `deepseek-flash[1m]` — the way back out | `DEEPSEEK_CLOUD_MODEL` |
-| `sonnet` | `deepseek-flash[1m]` | `qwen38-coder:q4-128k` | `DEEPSEEK_LOCAL_MODEL` |
+| `sonnet` | `deepseek-flash[1m]` | `qwen4-coder:q4-128k` | `DEEPSEEK_LOCAL_MODEL` |
 | `haiku` | `deepseek-flash[1m]` | `gemma3:1b` | `DEEPSEEK_FAST_MODEL` |
 
 The cloud column is not a convenience. The alias slots carry everything that is *not* the main
@@ -183,7 +183,7 @@ leaves nothing to generate into, and the request comes back `400`. The relay the
 The reserve is deliberately 32768 rather than 32000: 768 tokens of slack costs nothing and covers
 a request that asks for slightly more than the usual. Both numbers live in `router.json`
 (`context_window`, `output_reserve`) and are surfaced by
-`python3 router.py --window qwen38-coder:q4-128k` → `98304`.
+`python3 router.py --window qwen4-coder:q4-128k` → `98304`.
 
 ### Why the stock 32K tag is unusable here
 
@@ -194,28 +194,26 @@ starts — measures roughly **25K tokens**. Two measurements pin that down:
 - a real turn against the stock `32768` window failed at **33142 tokens**, which Ollama answered
   with `400 request (33142 tokens) exceeds the available context size (32768 tokens)`.
 
-A 32K window is spent before the conversation begins, so `qwen38-coder:q4` (the stock tag,
+A 32K window is spent before the conversation begins, so `qwen4-coder:q4` (the stock tag,
 `PARAMETER num_ctx 32768`) is **not a usable Claude Code backend**. It still serves OpenCode, which
-sends a lean prompt — see `docs/MODELS.md` for its VRAM row. `models/qwen38-coder-128k.Modelfile`
+sends a lean prompt — see `docs/MODELS.md` for its VRAM row. `models/qwen4-coder-128k.Modelfile`
 exists solely to produce a tag whose window Claude Code can actually work in.
 
 ### Why 128K fits on a 24 GB card, and 256K would not
 
-Measured on the RTX 3090 (24 GB), 2026-09-17:
+Measured on the RTX 3090 (24 GB), 2026-12-29, after a 102K-token prompt:
 
 ```
-   ollama ps   ->  21 GB, 100% GPU, CONTEXT 131072
-   nvidia-smi  ->  21857 MiB resident
+   ollama ps   ->  20 GB, 100% GPU, CONTEXT 131072
+   nvidia-smi  ->  22703 MiB resident (528 MiB of it idle baseline)
 ```
 
-The whole 128K window sits in VRAM with **no CPU offload**, so the larger window costs accuracy
-nothing. The KV cache is why it fits: with `OLLAMA_KV_CACHE_TYPE=q8_0` it works out to roughly
-**40 KB per token**, not the ~128 KB an fp16 estimate predicts. That is a 3× headroom, and it is
-what makes 131072 the comfortable ceiling on a 24 GB card rather than an aspiration. 256K would
-not fit and would start spilling.
+The whole 128K window sits in VRAM with **no CPU offload**. The KV cache is why it fits: with
+`OLLAMA_KV_CACHE_TYPE=q8_0`, going from the 32K tag to this one costs about 1.8 GB. Under 2 GB of the
+card is left, so 131072 is the ceiling and 256K would start spilling.
 
-Only `num_ctx` is overridden in the Modelfile. `FROM qwen38-coder:q4` inherits that tag's template
-and sampling parameters (temperature 0.7, top_k 20, top_p 0.8, presence_penalty 1,
+Only `num_ctx` is overridden in the Modelfile. `FROM qwen4-coder:q4` inherits that tag's template
+and sampling parameters (temperature 0.7, top_k 20, top_p 0.8, presence_penalty 0,
 repeat_penalty 1), so the two tags answer with identical style and differ **only** in how much they
 can hold.
 
@@ -228,7 +226,7 @@ Both are real and both can bite:
   back to the provider's own `context_window`. The `local` provider's default is deliberately the
   smallest window on the box — `32768 − 8192 = 24576` — so a tag added to Ollama later can never be
   advertised more context than it actually has. The tags that really are bigger opt in explicitly:
-  `qwen38-coder:q4-128k` (131072, reserve 32768) and `hermes-genesis:agent` (65536).
+  `qwen4-coder:q4-128k` (131072, reserve 32768) and `hermes-genesis:agent` (65536).
 
   This matters because the alias table spans both sizes. Only `sonnet` reaches the 128K tag, and
   only in a `--local` session; `haiku` is `gemma3:1b`, which carries no `num_ctx` parameter at all
@@ -316,7 +314,7 @@ unreachable" are distinguishable from the client.
 
 **Failure it prevents:** a local turn dying while the model loads.
 
-A 27B model can legitimately pause for minutes between chunks while it loads into VRAM. The
+A local model can legitimately pause for minutes between chunks while it loads into VRAM. The
 launcher sets `API_FORCE_IDLE_TIMEOUT=0` whenever the main model resolved to the local provider,
 and the relay's own upstream timeout is a generous 900 s (`DEEPSEEK_ROUTER_TIMEOUT` overrides it).
 
@@ -348,7 +346,7 @@ live harness immediately.** There is no staging step and no copy to re-sync.
 run; verify with `deepseek --status`.
 
 It then runs a precondition check rather than leaving you to discover problems at request time —
-`jq`, `ollama`, the `qwen38-coder:q4-128k` tag, and a token in the environment. Each check maps to
+`jq`, `ollama`, the `qwen4-coder:q4-128k` tag, and a token in the environment. Each check maps to
 a failure this harness actually produced, so a fresh machine reports what is missing at install
 time instead of 401-ing or 404-ing later.
 
@@ -359,7 +357,7 @@ upstream.
 
 **`--uninstall`** stops and removes the unit, removes the three symlinks, and kills any on-demand
 relay. It leaves `~/.config/deepseek` in place (so `secrets.env`, if you keep one there, survives)
-and does not touch Ollama — `qwen38-coder:q4-128k` stays until you `ollama rm` it.
+and does not touch Ollama — `qwen4-coder:q4-128k` stays until you `ollama rm` it.
 
 ### The one manual prerequisite: the API key
 
@@ -380,37 +378,34 @@ credentials entirely, so a local-only session works without one, and only the cl
 ### Building the Ollama tag
 
 The launcher's `sonnet` alias has nothing to talk to until the 128K tag exists. The tag builds
-`FROM qwen38-coder:q4`, so that base tag must be present first — and the base tag is **not a
-registry model**. This stack built it from the official Qwen3.8-27B `q4_K_M` GGUF with a
-single-`FROM` Modelfile that drops the ~884 MiB vision projector and pins `num_ctx 32768`
-(`docs/MODELS.md` records it at `/home/ohmz/models/qwen38-coder/Modelfile`). That file is not in
-this repo, so a machine mounting this harness must reproduce it or import the finished tag; the
-`FROM` in it points at a local blob, not at a registry name.
+`FROM qwen4-coder:q4`, so that base tag must be present first — and the base tag is **not a
+registry model**. `models/qwen4-coder.Modelfile` builds it from the two Unsloth `UD-IQ4_XS` shards of
+Qwen4-35B-A3B (32 GB, sources in that file's header) and needs Ollama 0.40.21 or later. Its `FROM` is
+an absolute path; adjust it if the shards live elsewhere.
 
 ```bash
-ollama pull qwen3.8:27b-q4_K_M          # the official Q4_K_M build the base tag derives from
-ollama create qwen38-coder:q4 -f <the single-FROM Modelfile described above>
 cd ohmz-ai/harness/deepseek
-ollama create qwen38-coder:q4-128k -f models/qwen38-coder-128k.Modelfile
+ollama create qwen4-coder:q4 -f models/qwen4-coder.Modelfile
+ollama create qwen4-coder:q4-128k -f models/qwen4-coder-128k.Modelfile
 ```
 
-The base tag carries no `TEMPLATE` line either: its template comes from the GGUF itself
-(`RENDERER qwen3.8` / `PARSER qwen3.5`), which the derived tag inherits unchanged.
+The base tag sets `RENDERER qwen4` / `PARSER qwen4`, sampling and `use_mmap false`, all of which the
+derived tag inherits unchanged.
 
 Two things the Modelfile does **not** do, both of which the VRAM figures in §4 depend on:
 
 - **The q8_0 KV cache is a server-side setting, not a Modelfile parameter.** The Modelfile contains
   only `FROM` and `PARAMETER num_ctx 131072`. On this host the Ollama service runs with
-  `OLLAMA_KV_CACHE_TYPE=q8_0` (and `OLLAMA_FLASH_ATTENTION=1`); without those, the ~40 KB/token
-  figure does not apply and 128K will not fit in 24 GB the way it does here.
+  `OLLAMA_KV_CACHE_TYPE=q8_0` (and `OLLAMA_FLASH_ATTENTION=1`); without those,
+  128K will not fit in 24 GB the way it does here.
 - `OLLAMA_CONTEXT_LENGTH` is the global default and does not need changing — the per-model
   `num_ctx` overrides it for this tag.
 
 Confirm the result the same way it was measured:
 
 ```bash
-ollama ps        # expect 21 GB, 100% GPU, CONTEXT 131072
-nvidia-smi       # expect ~21857 MiB resident
+ollama ps        # expect 20 GB, 100% GPU, CONTEXT 131072
+nvidia-smi       # expect ~22700 MiB resident
 ```
 
 > **State of this host, 2026-09-17.** The three deployed files under `~/.config/deepseek` and
@@ -425,7 +420,7 @@ nvidia-smi       # expect ~21857 MiB resident
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `400 … request (NNNNN tokens) exceeds the available context size (NNNNN tokens)` from Ollama | The session was told it has more context than the model actually has. `CLAUDE_CODE_MAX_CONTEXT_TOKENS` is read **once, at launch**, so a session that switched to a local model mid-flight, or that was started outside the launcher, is running against a window it was never given. `model_windows` keeps the *advertised* figure honest per model, but it cannot retroactively resize a running session. | Relaunch through the launcher, which sets the window from `router.py --window` for the model being served. Route the session at `qwen38-coder:q4-128k` (131072) rather than a 32768 tag, or build a tag with a larger `num_ctx`. `--route MODEL` prints the upstream and both numbers. |
+| `400 … request (NNNNN tokens) exceeds the available context size (NNNNN tokens)` from Ollama | The session was told it has more context than the model actually has. `CLAUDE_CODE_MAX_CONTEXT_TOKENS` is read **once, at launch**, so a session that switched to a local model mid-flight, or that was started outside the launcher, is running against a window it was never given. `model_windows` keeps the *advertised* figure honest per model, but it cannot retroactively resize a running session. | Relaunch through the launcher, which sets the window from `router.py --window` for the model being served. Route the session at `qwen4-coder:q4-128k` (131072) rather than a 32768 tag, or build a tag with a larger `num_ctx`. `--route MODEL` prints the upstream and both numbers. |
 | `Prompt is too long` — Claude Code refuses *before* sending anything | The advertised window is smaller than the ~25K baseline request. Measured: advertising 24576 is enough to trigger it. | Raise `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, but not above the backend's usable window. The launcher already sets it to the local window (98304) by default — a session started some other way may not have it. |
 | `500` with no useful body, or `System message must be at the beginning` in Ollama's log | Claude Code injected a `role: "system"` message mid-conversation and Qwen's chat template refused it. | Ensure the matched provider has `normalize_system: true` (it is set for `local`). §5.1. The router logs `hoisted mid-conversation system message(s)` when it fires — if that line is absent, the request never reached the shim. |
 | The model answers nothing / a `400` right after `/model` to a local name | Claude Code sent `thinking: {"type": "adaptive"}` to a name it does not recognise. | Covered by the `inject` block on `local` (§5.2). If you add a provider, add it there too. |
@@ -434,7 +429,7 @@ nvidia-smi       # expect ~21857 MiB resident
 | `router did not come up`, `deepseek --status` says `DOWN` | A bad `router.json`, a stale process holding port 8788, or a Python error at import. | `deepseek --restart`; then read `~/.cache/deepseek-router.log` (or `journalctl --user -u deepseek-router.service` if a unit exists). Port and host come from `router.json`'s `listen` block — a mismatch between it and anything else pointing at the router shows up here. |
 | Every request returns `502 … unreachable` | Ollama is not running, or `base_url` in `router.json` is wrong for the leg that matched. | Start Ollama; confirm the port. The 502 body names the provider (§5.4), which tells you which leg failed. |
 | Cloud turns fail with an auth error, local turns are fine | No credential to forward — the router passes the *client's* token through, so the launcher found none to give it. | `deepseek --status` prints `cloud … (auth: present\|MISSING)`. Put `DEEPSEEK_API_TOKEN` in `~/.config/deepseek/secrets.env` (mode 600). §6. |
-| A local turn hangs, then dies mid-stream; the router logs `client hung up mid-stream` | A 27B model can pause for minutes between chunks while it loads into VRAM, and an idle timeout kills the connection first. | Use the launcher, which sets `API_FORCE_IDLE_TIMEOUT=0` for local sessions (§5.5). The relay's own upstream timeout is 900 s. |
+| A local turn hangs, then dies mid-stream; the router logs `client hung up mid-stream` | A local model can pause for minutes between chunks while it loads into VRAM, and an idle timeout kills the connection first. | Use the launcher, which sets `API_FORCE_IDLE_TIMEOUT=0` for local sessions (§5.5). The relay's own upstream timeout is 900 s. |
 | A model name you invented silently produces local answers | It hit the `local` provider's `"*"` catch-all — by design, so a typo can never bill the paid API. | `deepseek --routes MODEL` to see where a name lands; `GET /v1/models` is not the routing table (it lists only glob-free names, so no cloud names appear). |
 | The 3090 is pinned at 99% during a session you thought was on the cloud | The session was started *before* 2026-09-24, when the launcher bound `sonnet` and `haiku` to the local tags regardless of the main model, so every background call and subagent ran locally. | Restart the session: the slots now follow the main model's provider. Verify with `deepseek --status` — in a cloud session all three aliases should read `deepseek-flash`. |
 | A cloud session reports a 98304-token window | It inherited `CLAUDE_CODE_MAX_CONTEXT_TOKENS` from a shell that already carried a local session's cap. | Fixed in the launcher, which now unsets it for cloud sessions. Existing sessions keep the window they launched with. |

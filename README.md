@@ -77,7 +77,7 @@ flowchart TD
 
   subgraph ollama["Ollama :11434"]
     genesis["hermes-genesis:apex-compact<br/>chat · vision · prompt writer"]
-    coder["qwen38-coder<br/>q4 32K · q4-128k"]
+    coder["qwen4-coder<br/>q4 32K · q4-128k"]
     small["gemma3:1b<br/>titles · code classifier"]
     embed["bge-m3"]
     agentm["hermes-genesis:agent<br/>64K, background"]
@@ -126,7 +126,7 @@ flowchart TD
 |---|---|---|
 | Ask anything | Router falls through to chat, inside the GPU queue | `hermes-genesis:apex-compact`; titles and tags on `gemma3:1b` |
 | Ask about a picture | The picture is attached to the turn and never goes to the coder | `hermes-genesis:apex-compact` (its own vision projector) |
-| Write code (Code button, or code wording) | Full model swap, 6-12 s | `qwen38-coder:q4` at 32K; `gemma3:1b` classifies when no button is pressed |
+| Write code (Code button, or code wording) | Full model swap, 5-12 s | `qwen4-coder:q4` at 32K; `gemma3:1b` classifies when no button is pressed |
 | Search the web (Internet) | SearXNG `:8888`, then embeddings and the reranker, then chat | `bge-m3`, `bge-reranker-v2-m3` (CPU), the chat model |
 | Make a picture | Prompt expanded, rendered, vision-checked against the request, one corrected retry. ~16 s | RedCraft (Krea 2), 1024×1024, 8 steps |
 | Edit a picture | Confirmed, instruction rewritten from the picture, edited, both images checked against your words | FireRed-Image-Edit 1.1 (8-step default, 20-step `best`) |
@@ -220,7 +220,7 @@ Highlights:
   cases in a Code chat, notebook phrasings in a Notebook chat, "has this changed since" in an
   Internet chat. The model asked is **the one that just answered** — it is warm by construction, so
   this can never cost a load or evict the tenant that wrote the reply, and in a Code chat that means
-  the coder tenant rather than a 17 GB swap. Notebook answers, which run no Ollama model, fall back
+  the coder tenant rather than a 20 GB swap. Notebook answers, which run no Ollama model, fall back
   to the 1B. The log is capped to the chat model's own window, oldest turns dropped first, and
   injected web/RAG context is stripped — it is not conversation the user can see. OpenWebUI's own
   generator would fill this slot but cannot run here (see below), so the pipe emits the same
@@ -419,8 +419,8 @@ The agent tag is the one that costs something. Ollama keys runners by model **pl
 reload — **measured at 22.7 s**. Hence the GPU guard, and hence the pipe releasing its own resident
 tenants before it hands off rather than letting Ollama evict under memory pressure mid-load. It reads
 `/api/ps` and unloads the chat, vision and coder tags by exact name, so a handoff straight after a
-coder turn no longer leaves `qwen38-coder:q4` in the way, and the `deepseek` harness's
-`qwen38-coder:q4-128k` is never touched.
+coder turn no longer leaves `qwen4-coder:q4` in the way, and the `deepseek` harness's
+`qwen4-coder:q4-128k` is never touched.
 
 None of these appear in the model picker. Every one has an inactive `model` row, which is
 OpenWebUI's hide switch — the picker is curated down to the three pipes above. That is safe
@@ -431,7 +431,7 @@ in general: hiding a model also makes it uncallable through OpenWebUI
 task-model consequence).
 
 A second consumer of the local models now exists, and it does not go through Open WebUI at
-all: the `deepseek` harness, which runs Claude Code against `qwen38-coder:q4-128k` or the
+all: the `deepseek` harness, which runs Claude Code against `qwen4-coder:q4-128k` or the
 DeepSeek cloud API and can switch between the two mid-session. It exists because Claude Code
 reads `ANTHROPIC_BASE_URL` once at launch and has no documented way to change backends inside one
 session; the harness runs a local relay that picks an upstream by the model name in the request
